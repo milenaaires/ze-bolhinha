@@ -1,0 +1,600 @@
+/* Zé Bolhinha — interface do jogo (passa-e-joga + bots). */
+(function () {
+  var D = window.ZB_DATA, E = window.ZB_ENGINE, B = window.ZB_BOTS, A = window.ZB_ART, RD = window.ZB_RENDER;
+  var R = D.REGRAS, esc = RD.esc, brl = RD.brl;
+  var g = null;
+  var escolhaAlvo = null; // { alvos: [], resolver }
+
+  function $(id) { return document.getElementById(id); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function humanos() { return g.jogadores.filter(function (j) { return !j.bot; }); }
+  function atual() { return g.jogadores[g.vez]; }
+  function nomeCor(j) { return '<b style="color:' + j.cor + ';text-shadow:0 0 1px #000">' + esc(j.nome) + "</b>"; }
+
+  /* ---------- Narrador ---------- */
+  var FALAS = {
+    fakeColou: ["Au! Mentira bem contada viraliza mais rápido que a verdade…", "O algoritmo não checa nada: só quer engajamento.", "Mais uma fake no feed. Sentiu o clima esquentar?"],
+    fakeCaiu: ["Desmentido! Alguém aí desconfiou na hora certa.", "Checagem salva! Essa não colou."],
+    fatoDuvidado: ["Parece mentira, mas é verdade! O Brasil não é para amadores.", "Quem duvidou de fato pagou o pato."],
+    fatoColou: ["Fato verdadeiro e impulsionado. Ponto para a realidade!"],
+    termoAlto: ["Ih… o termômetro está fervendo. Cuidado, todo mundo pode perder!"],
+    impacto: ["Isso aconteceu de verdade, acredita?", "A história do Brasil é mais doida que fake news."],
+    obra: ["Obra pública! Será que fica pronta antes da próxima eleição?"]
+  };
+  function falar(chave) {
+    var arr = FALAS[chave] || [chave];
+    $("fala").textContent = arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  /* ---------- Modal ---------- */
+  function modal(opts) {
+    return new Promise(function (resolver) {
+      var raiz = $("modalRaiz");
+      var fundo = document.createElement("div");
+      fundo.className = "modal-fundo";
+      fundo.innerHTML = '<div class="modal" role="dialog" aria-modal="true">' +
+        (opts.titulo ? "<h2>" + opts.titulo + "</h2>" : "") + '<div class="conteudo">' + (opts.html || "") + "</div>" +
+        '<div class="botoes"></div></div>';
+      var caixaBotoes = fundo.querySelector(".botoes");
+      function fechar(v) { fundo.remove(); resolver(v); }
+      (opts.botoes || []).forEach(function (b) {
+        var el = document.createElement("button");
+        el.className = "btn " + (b.cls || "");
+        el.innerHTML = b.txt;
+        if (b.disabled) el.disabled = true;
+        el.onclick = function () { fechar(b.valor); };
+        caixaBotoes.appendChild(el);
+      });
+      if (!(opts.botoes || []).length) caixaBotoes.remove();
+      raiz.appendChild(fundo);
+      if (opts.montar) opts.montar(fundo.querySelector(".modal"), fechar);
+      var primeiro = fundo.querySelector(".botoes .btn:last-child");
+      if (primeiro) primeiro.focus();
+    });
+  }
+  function passarPara(j, motivo) {
+    if (humanos().length < 2 || j.bot) return Promise.resolve();
+    return modal({
+      titulo: "📲 Passe o aparelho",
+      html: '<p class="centro" style="font-size:20px">Entregue para ' + nomeCor(j) + ".</p>" +
+        '<p class="centro dica">' + (motivo || "Os outros, nada de espiar!") + "</p>",
+      botoes: [{ txt: "Sou " + esc(j.nome) + ", pode mostrar", cls: "verde grande" }]
+    });
+  }
+
+  /* ---------- Mapa ---------- */
+  var OFFSET = { GO: [-22, 8], MG: [0, 6], PE: [12, 0], DF: [6, -2], RJ: [6, 4], ES: [8, 0], SE: [8, 2], AL: [10, 0], PB: [10, 0], RN: [6, -4], SC: [6, 0] };
+  function montarMapa() {
+    var M = window.MAPA_BRASIL;
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", M.viewBox);
+    svg.setAttribute("class", "mapa");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Mapa do Brasil com os estados de cada jogador");
+    svg.innerHTML = '<defs><pattern id="padraoNeutro" width="8" height="8" patternUnits="userSpaceOnUse">' +
+      '<rect width="8" height="8" fill="#e8e1cf"/><circle cx="4" cy="4" r="1.3" fill="#c8bb9c"/></pattern></defs>';
+    var gPaths = document.createElementNS(ns, "g"), gSelos = document.createElementNS(ns, "g");
+    svg.appendChild(gPaths); svg.appendChild(gSelos);
+    Object.keys(M.paths).forEach(function (uf) {
+      var p = document.createElementNS(ns, "path");
+      p.setAttribute("d", M.paths[uf]);
+      p.setAttribute("class", "uf");
+      p.setAttribute("data-uf", uf);
+      var t = document.createElementNS(ns, "title");
+      t.textContent = D.ESTADOS[uf].nome;
+      p.appendChild(t);
+      p.addEventListener("click", function () { cliqueUF(uf); });
+      gPaths.appendChild(p);
+    });
+    $("mapa").innerHTML = "";
+    $("mapa").appendChild(svg);
+    // selos no centro de cada estado (calculado depois de desenhar)
+    Object.keys(M.paths).forEach(function (uf) {
+      var bb = svg.querySelector('path[data-uf="' + uf + '"]').getBBox();
+      var off = OFFSET[uf] || [0, 0];
+      var cx = bb.x + bb.width / 2 + off[0], cy = bb.y + bb.height / 2 + off[1];
+      var s = document.createElementNS(ns, "g");
+      s.setAttribute("class", "selo");
+      s.setAttribute("data-uf", uf);
+      s.innerHTML = '<circle cx="' + cx + '" cy="' + cy + '" r="10" fill="#fff"/>' +
+        '<text x="' + cx + '" y="' + cy + '">' + uf + "</text>" +
+        '<text class="obra-ic" x="' + (cx + 13) + '" y="' + (cy - 11) + '"></text>';
+      s.addEventListener("click", function () { cliqueUF(uf); });
+      gSelos.appendChild(s);
+    });
+  }
+  function atualizarMapa() {
+    var svg = document.querySelector("svg.mapa");
+    if (!svg) return;
+    svg.classList.toggle("escolhendo", !!escolhaAlvo);
+    Object.keys(g.dono).forEach(function (uf) {
+      var d = g.dono[uf];
+      var p = svg.querySelector('path[data-uf="' + uf + '"]');
+      var selo = svg.querySelector('.selo[data-uf="' + uf + '"]');
+      p.classList.toggle("neutro", d === null);
+      p.style.fill = d === null ? "" : g.jogadores[d].cor;
+      var alvo = !!(escolhaAlvo && escolhaAlvo.alvos.indexOf(uf) >= 0);
+      p.classList.toggle("alvo", alvo);
+      selo.classList.toggle("alvo", alvo);
+      selo.querySelector("circle").setAttribute("fill", d === null ? "#fff" : g.jogadores[d].cor);
+      selo.querySelector("text").setAttribute("fill", d === null ? "#22180f" : "#fff");
+      var ob = g.obras[uf];
+      selo.querySelector(".obra-ic").textContent = ob ? E.obra(ob.id).icone : "";
+    });
+    $("legenda").innerHTML = g.jogadores.map(function (j) {
+      return '<span><i style="background:' + j.cor + '"></i>' + esc(j.nome) + " (" + E.estadosDe(g, j.idx).length + ")</span>";
+    }).join("") + '<span><i style="background:#e8e1cf"></i>Neutro</span><span>🏗️ = obra pública</span>';
+  }
+  function cliqueUF(uf) {
+    if (!escolhaAlvo || escolhaAlvo.alvos.indexOf(uf) < 0) return;
+    var r = escolhaAlvo.resolver;
+    escolhaAlvo = null;
+    r(uf);
+  }
+
+  /* ---------- Painéis ---------- */
+  function render() {
+    $("rodada").textContent = "Rodada " + g.rodada + "/" + R.rodadasMax;
+    var cores = ["#7fd18b", "#a6d96a", "#d9ef8b", "#fee08b", "#fdae61", "#f88d52", "#f46d43", "#e34a33", "#d73027", "#a50026"];
+    var barra = "";
+    for (var i = 0; i < R.termometroMax; i++) {
+      barra += '<i class="' + (i < g.termometro ? "on" : "") + '" style="' + (i < g.termometro ? "background:" + cores[i] : "") + '"></i>';
+    }
+    $("termoBarra").innerHTML = barra;
+    $("termoNum").textContent = g.termometro + "/" + R.termometroMax;
+
+    $("jogadores").innerHTML = g.jogadores.map(function (j) {
+      var p = E.papel(j.papel);
+      return '<div class="jogador' + (j.idx === g.vez && !g.fim ? " vez" : "") + '">' +
+        '<span class="cor" style="background:' + j.cor + '"></span>' +
+        '<div><div class="nome">' + esc(j.nome) + (j.bot ? '<span class="tag bot">bot</span>' : "") +
+        (j.idx === g.vez && !g.fim ? '<span class="tag">vez</span>' : "") + "</div>" +
+        '<div class="meta">' + A.ICONES_PAPEL[p.id] + " " + p.nome + " · " + E.estadosDe(g, j.idx).length + " estados · " +
+        E.contratosDe(g, j.idx) + " obras</div></div>" +
+        '<div class="grana" title="Dinheiro">' + brl(j.dinheiro) + "</div></div>";
+    }).join("");
+
+    $("log").innerHTML = g.log.slice(-40).reverse().map(function (l) {
+      return "<li><small>R" + l.rodada + "</small> " + esc(l.texto) + "</li>";
+    }).join("");
+    atualizarMapa();
+  }
+
+  function painel(html) { $("painelAcoes").innerHTML = html; }
+
+  function painelHumano() {
+    var j = atual();
+    var obras = E.obrasDisponiveis(g, g.vez);
+    var html = '<h2>Vez de ' + nomeCor(j) + "</h2>" +
+      '<p class="dica">Recebeu ' + brl(g.rendaDoTurno) + " de renda. Escolha <b>uma</b> ação:</p>" +
+      '<div class="acoes">' +
+      '<button class="btn verde bloco" data-a="noticia">📰 Apresentar notícia <small>— convença a mesa e conquiste um estado</small></button>';
+    if (E.podeReencaminhar(g, g.vez)) {
+      html += '<button class="btn rosa bloco" data-a="reencaminhar">🔁 Reencaminhar fake desmentida <small>(' + g.fakesDesmentidas.length + " no lixo)</small></button>";
+    }
+    html += '<button class="btn azul bloco" data-a="impacto">⚡ Carta de impacto <small>— um fato absurdo mexe na economia</small></button>';
+    if (obras.length) {
+      obras.forEach(function (o) {
+        var preco = E.precoObra(g, g.vez, o);
+        html += '<button class="btn bloco" data-a="obra" data-o="' + o.id + '"' + (j.dinheiro < preco ? " disabled" : "") + ">" +
+          o.icone + " Construir " + esc(o.nome) + " (" + o.uf + ") <small>" + brl(preco) + "</small></button>" +
+          '<button class="btn amarelo bloco" data-a="licitacao" data-o="' + o.id + '">🔨 Abrir licitação de ' + esc(o.nome) +
+          " <small>lance mín. " + brl(E.lanceMinimo(o)) + "</small></button>";
+      });
+    } else {
+      html += '<p class="dica">🏗️ Nenhuma obra disponível nos seus estados.</p>';
+    }
+    html += '<button class="btn bloco" data-a="objetivo">🤫 Ver meu objetivo secreto</button></div>';
+    painel(html);
+    Array.prototype.forEach.call(document.querySelectorAll("#painelAcoes [data-a]"), function (b) {
+      b.onclick = function () { executar(b.getAttribute("data-a"), b.getAttribute("data-o")); };
+    });
+  }
+
+  var ocupado = false;
+  async function executar(acao, obraId) {
+    if (ocupado) return;
+    ocupado = true;
+    try {
+      if (acao === "objetivo") { await verObjetivo(atual()); ocupado = false; return; }
+      var fez = true;
+      if (acao === "noticia" || acao === "reencaminhar") fez = await fluxoNoticia(acao === "reencaminhar");
+      else if (acao === "impacto") await fluxoImpacto();
+      else if (acao === "obra") fez = await fluxoObra(obraId);
+      else if (acao === "licitacao") await fluxoLicitacao(obraId);
+      ocupado = false;
+      if (fez === false) { painelHumano(); return; }
+      await fimDaAcao();
+    } catch (e) {
+      ocupado = false;
+      console.error(e);
+      painelHumano();
+      modal({ titulo: "Ops, algo deu errado", html: "<p>" + esc(e.message) + "</p><p class='dica'>A jogada foi cancelada. Escolha outra ação.</p>", botoes: [{ txt: "Ok", cls: "verde" }] });
+    }
+  }
+
+  function verObjetivo(j) {
+    var o = E.objetivo(j.objetivo);
+    return modal({
+      titulo: "🤫 Objetivo de " + esc(j.nome),
+      html: '<div style="max-width:300px;margin:0 auto">' + RD.objetivo(o) + "</div>" +
+        '<p class="centro"><b>Progresso:</b> ' + esc(E.progressoObjetivo(g, j.idx)) + "</p>",
+      botoes: [{ txt: "Esconder", cls: "verde" }]
+    });
+  }
+
+  /* ---------- Fluxos ---------- */
+  function escolherAlvoHumano() {
+    return new Promise(function (resolver) {
+      var alvos = E.alvosValidos(g, g.vez);
+      escolhaAlvo = { alvos: alvos, resolver: resolver };
+      atualizarMapa();
+      painel('<h2>🎯 Escolha o estado-alvo</h2><p class="dica">Clique num estado piscando no mapa (vizinho de um dos seus) ou escolha na lista:</p>' +
+        '<div class="acoes" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))">' +
+        alvos.map(function (uf) {
+          var d = g.dono[uf];
+          return '<button class="btn" data-uf="' + uf + '">' + uf + " <small>" + (d === null ? "neutro" : esc(g.jogadores[d].nome)) + "</small></button>";
+        }).join("") + '</div><div class="acoes"><button class="btn bloco" id="cancelarAlvo">↩︎ Voltar</button></div>');
+      Array.prototype.forEach.call(document.querySelectorAll("#painelAcoes [data-uf]"), function (b) {
+        b.onclick = function () { cliqueUF(b.getAttribute("data-uf")); };
+      });
+      $("cancelarAlvo").onclick = function () { escolhaAlvo = null; atualizarMapa(); resolver(null); };
+    });
+  }
+
+  async function fluxoNoticia(reencaminhar, botAlvo) {
+    var j = atual();
+    var alvo = botAlvo || await escolherAlvoHumano();
+    atualizarMapa();
+    if (!alvo) return false;
+    painel("<h2>🗣️ " + nomeCor(j) + " quer " + alvo + '</h2><p class="dica">Notícia na mesa: debate e votação em andamento…</p>');
+    var carta = reencaminhar ? E.pegarFakeDesmentida(g) : E.comprarNoticia(g);
+
+    if (!j.bot) {
+      await passarPara(j, "Só quem apresenta pode ver se a notícia é FATO ou FAKE.");
+      await modal({
+        titulo: "🤫 Só você vê isto",
+        html: '<p class="dica">Esta é a notícia que você vai defender para conquistar <b>' + esc(D.ESTADOS[alvo].nome) +
+          "</b>. Leia o verso, esconda e convença a mesa. Blefar vale!</p>" +
+          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">' +
+          RD.noticiaFrente(carta) + RD.noticiaVerso(carta) + "</div>",
+        botoes: [{ txt: "Esconder e começar o debate", cls: "verde" }]
+      });
+    } else {
+      falar(j.nome + " (bot) quer " + alvo + ". Leiam a manchete em voz alta e decidam!");
+    }
+
+    await debate(carta, alvo, j);
+    var votos = await votacao(carta, alvo);
+    var donoAntes = g.dono[alvo];
+    var res = E.resolverNoticia(g, carta, alvo, votos.votos);
+    render();
+    await revelar(carta, res, votos, donoAntes);
+    return true;
+  }
+
+  function debate(carta, alvo, j) {
+    var donoAlvo = g.dono[alvo];
+    return modal({
+      titulo: "🗣️ Debate: " + esc(j.nome) + " defende a notícia",
+      html: '<div style="max-width:420px;margin:0 auto">' + RD.noticiaFrente(carta, { alvo: alvo }) + "</div>" +
+        '<p class="centro dica">' + (j.bot
+          ? "O bot não fala (ainda 😅). Alguém lê a manchete em voz alta e a mesa discute: é FATO ou FAKE?"
+          : "Defenda a notícia! " + (donoAlvo !== null ? esc(g.jogadores[donoAlvo].nome) + " é dono(a) de " + alvo + " e pode rebater." : alvo + " é neutro.")) +
+        "</p>" + '<div class="cronometro" id="crono">' + R.tempoDebate + "</div>",
+      botoes: [{ txt: "Encerrar debate e votar", cls: "verde grande" }],
+      montar: function (el) {
+        var t = R.tempoDebate, c = el.querySelector("#crono");
+        var it = setInterval(function () {
+          if (!document.body.contains(c)) return clearInterval(it);
+          t--;
+          c.textContent = Math.max(t, 0);
+          c.classList.toggle("acabando", t <= 10);
+          if (t <= 0) clearInterval(it);
+        }, 1000);
+      }
+    });
+  }
+
+  async function votacao(carta, alvo) {
+    var votos = {}, espiaram = [];
+    var eleitores = E.quemVota(g, g.vez);
+    for (var k = 0; k < eleitores.length; k++) {
+      var i = eleitores[k], j = g.jogadores[i];
+      if (j.bot) {
+        var v = B.votar(g, i, carta, alvo);
+        votos[i] = v.voto;
+        if (v.espiou) espiaram.push(i);
+        continue;
+      }
+      await passarPara(j, "Hora do voto secreto de " + esc(j.nome) + ".");
+      votos[i] = await votoHumano(j, carta, alvo, espiaram);
+    }
+    render();
+    return { votos: votos, espiaram: espiaram };
+  }
+
+  function votoHumano(j, carta, alvo, espiaram) {
+    var podeEspiar = j.papel === "jornalista" && j.dinheiro >= R.custoEspiar;
+    return modal({
+      titulo: "🗳️ Voto de " + esc(j.nome),
+      html: '<div style="max-width:420px;margin:0 auto">' + RD.noticiaFrente(carta, { alvo: alvo }) + "</div>" +
+        (g.dono[alvo] === j.idx ? '<p class="centro"><b>⚠️ ' + alvo + " é seu!</b> Se a mesa acreditar, você perde o estado.</p>" : "") +
+        '<p class="centro dica">Acreditou? Se for FAKE e a maioria acreditar, o termômetro sobe. Se for FATO e você duvidar, paga ' +
+        brl(R.multaNegacionismo) + " de multa.</p>" +
+        '<div id="espiada"></div>' +
+        (podeEspiar ? '<div class="centro"><button class="btn" id="btnEspiar">📰 Jornalista: espiar a fonte (' + brl(R.custoEspiar) + ")</button></div>" : ""),
+      botoes: [{ txt: "🤨 Duvido", cls: "fake grande", valor: false }, { txt: "👍 Acredito", cls: "verde grande", valor: true }],
+      montar: function (el) {
+        var b = el.querySelector("#btnEspiar");
+        if (b) b.onclick = function () {
+          if (E.espiar(g, j.idx)) {
+            espiaram.push(j.idx);
+            el.querySelector("#espiada").innerHTML = '<div style="max-width:420px;margin:8px auto">' + RD.noticiaVerso(carta) + "</div>";
+            b.remove();
+            render();
+          }
+        };
+      }
+    });
+  }
+
+  function revelar(carta, res, votos, donoAntes) {
+    var ap = atual();
+    var chips = Object.keys(votos.votos).map(function (i) {
+      var j = g.jogadores[i];
+      return '<span class="voto-chip ' + (votos.votos[i] ? "sim" : "nao") + '">' + esc(j.nome) + ": " +
+        (votos.votos[i] ? "acredito" : "duvido") + (votos.espiaram.indexOf(+i) >= 0 ? " 🔎" : "") + "</span>";
+    }).join("");
+    var linhas = [];
+    linhas.push(res.impulsionou
+      ? "📈 <b>O algoritmo impulsionou!</b> " + esc(ap.nome) + " conquistou " + res.conquistas.join(" e ") +
+        (donoAntes !== null && donoAntes !== ap.idx ? " (tomou de " + esc(g.jogadores[donoAntes].nome) + ")" : "") +
+        (res.unanime && res.conquistas.length > 1 ? " — unanimidade viraliza para o vizinho!" : "") + "."
+      : "📉 <b>Não engajou.</b> " + res.alvo + " continua como estava.");
+    if (carta.tipo === "FAKE" && res.impulsionou) linhas.push("🌡️ Era FAKE e colou: a polarização subiu para <b>" + g.termometro + "/" + R.termometroMax + "</b>.");
+    res.multas.forEach(function (m) {
+      linhas.push("💸 " + esc(g.jogadores[m.idx].nome) + " pagou " + brl(m.valor) + " (" + m.motivo + ").");
+    });
+    res.bonus.forEach(function (b) { linhas.push("🕶️ " + esc(g.jogadores[b.idx].nome) + " (Checadora) ganhou " + brl(b.valor) + "."); });
+
+    if (carta.tipo === "FAKE") falar(res.impulsionou ? (g.termometro >= 7 ? "termoAlto" : "fakeColou") : "fakeCaiu");
+    else falar(res.multas.length ? "fatoDuvidado" : "fatoColou");
+
+    return modal({
+      titulo: "🔎 Revelação",
+      html: '<div class="virar" id="virar" style="max-width:420px;margin:0 auto"><div class="lados">' +
+        '<div class="lado">' + RD.noticiaFrente(carta) + '</div><div class="lado tras">' + RD.noticiaVerso(carta) + "</div></div></div>" +
+        '<p style="margin:12px 0 4px"><b>Placar:</b> ' + res.acredito + " acredito × " + res.duvido + " duvido" +
+        (res.extras.length ? ' <span class="dica">(' + res.extras.join("; ") + ")</span>" : "") + "</p>" +
+        '<div class="votos">' + chips + "</div>" + "<p>" + linhas.join("<br>") + "</p>",
+      botoes: [{ txt: "Continuar", cls: "verde grande" }],
+      montar: function (el) { setTimeout(function () { var v = el.querySelector("#virar"); if (v) v.classList.add("virada"); }, 700); }
+    });
+  }
+
+  async function fluxoImpacto() {
+    var carta = E.comprarImpacto(g);
+    var efeitos = E.aplicarImpacto(g, carta);
+    render();
+    falar("impacto");
+    await modal({
+      titulo: "⚡ " + esc(atual().nome) + " jogou um impacto",
+      html: '<div style="max-width:420px;margin:0 auto">' + RD.impacto(carta) + "</div><p>" + efeitos.map(esc).join("<br>") + "</p>",
+      botoes: [{ txt: "Continuar", cls: "verde grande" }]
+    });
+  }
+
+  async function fluxoObra(obraId, bot) {
+    var o = E.obra(obraId), preco = E.precoObra(g, g.vez, o);
+    if (!bot) {
+      var ok = await modal({
+        titulo: "🏗️ Construir obra",
+        html: '<div style="max-width:300px;margin:0 auto">' + RD.obra(o) + "</div>" +
+          '<p class="centro">Custo para você: <b>' + brl(preco) + "</b></p>",
+        botoes: [{ txt: "Cancelar", valor: false }, { txt: "Construir", cls: "verde", valor: true }]
+      });
+      if (!ok) return false;
+    }
+    E.construirObra(g, obraId);
+    render();
+    falar("obra");
+    if (bot) {
+      await modal({
+        titulo: "🏗️ " + esc(atual().nome) + " construiu uma obra",
+        html: '<div style="max-width:300px;margin:0 auto">' + RD.obra(o) + "</div>",
+        botoes: [{ txt: "Continuar", cls: "verde" }]
+      });
+    }
+    return true;
+  }
+
+  async function fluxoLicitacao(obraId) {
+    var o = E.obra(obraId), min = E.lanceMinimo(o);
+    var lances = {};
+    var hs = humanos();
+    g.jogadores.forEach(function (j) { if (j.bot) lances[j.idx] = B.lance(g, j.idx, o); });
+    await modal({
+      titulo: "🔨 Licitação: " + esc(o.nome),
+      html: '<div style="display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:14px;align-items:start">' + RD.obra(o) +
+        '<div><p class="dica">Leilão aberto! Quem der o maior lance (mínimo ' + brl(min) +
+        ") fica com o contrato e recebe a renda da obra. Bots já deram seus lances em envelope fechado.</p>" +
+        hs.map(function (j) {
+          return '<label style="display:block;margin:8px 0;font-weight:800">' + esc(j.nome) + " (tem " + brl(j.dinheiro) +
+            (j.papel === "politico" ? ", paga 30% menos" : "") + ")<br>" +
+            '<input type="number" step="100" min="0" value="0" data-lance="' + j.idx + '" style="font:inherit;padding:8px;border:2px solid #2a1a10;border-radius:10px;width:100%"></label>';
+        }).join("") + "</div></div>",
+      botoes: [{ txt: "Abrir envelopes", cls: "verde grande" }],
+      montar: function (el, fechar) {
+        var btn = el.querySelector(".botoes .btn");
+        btn.onclick = function () {
+          Array.prototype.forEach.call(el.querySelectorAll("[data-lance]"), function (inp) {
+            lances[+inp.getAttribute("data-lance")] = Math.max(0, Math.round((+inp.value || 0) / 100) * 100);
+          });
+          fechar();
+        };
+      }
+    });
+    var venc = E.licitar(g, obraId, lances);
+    render();
+    await modal({
+      titulo: venc ? "🏆 Contrato fechado!" : "🦗 Licitação deserta",
+      html: "<p>" + g.jogadores.map(function (j) {
+        return esc(j.nome) + ": " + (lances[j.idx] ? brl(lances[j.idx]) : "sem lance");
+      }).join("<br>") + "</p>" +
+        (venc ? "<p><b>" + esc(g.jogadores[venc.idx].nome) + "</b> venceu e pagou " + brl(venc.custo) + ". " + o.icone + " " + esc(o.nome) + " vai sair do papel (talvez).</p>"
+          : "<p>Ninguém deu lance válido. A obra continua só na maquete.</p>"),
+      botoes: [{ txt: "Continuar", cls: "verde" }]
+    });
+  }
+
+  /* ---------- Turno do bot ---------- */
+  async function turnoBot() {
+    var j = atual();
+    painel("<h2>🤖 Vez de " + nomeCor(j) + '</h2><p class="dica">O bot está pensando…</p>');
+    await sleep(900);
+    var a = B.escolherAcao(g, g.vez);
+    if (a.acao === "noticia" || a.acao === "reencaminhar") await fluxoNoticia(a.acao === "reencaminhar", B.escolherAlvo(g, g.vez));
+    else if (a.acao === "impacto") await fluxoImpacto();
+    else if (a.acao === "obra") await fluxoObra(a.obra, true);
+    else if (a.acao === "licitacao") await fluxoLicitacao(a.obra);
+    await fimDaAcao();
+  }
+
+  /* ---------- Fim de ação / turno ---------- */
+  async function fimDaAcao() {
+    E.encerrarTurno(g);
+    render();
+    if (g.fim) return telaFinal();
+    proximoTurno();
+  }
+
+  async function proximoTurno() {
+    render();
+    var j = atual();
+    if (j.bot) return turnoBot();
+    if (humanos().length > 1) {
+      painel("<h2>Vez de " + nomeCor(j) + "</h2>");
+      await passarPara(j, "É a sua vez de jogar.");
+    }
+    painelHumano();
+  }
+
+  function telaFinal() {
+    var f = g.fim, s = g.stats;
+    var titulo = f.tipo === "termometro" ? "🔥 O Brasil polarizou. Todo mundo perdeu!"
+      : f.tipo === "objetivo" ? "🏆 " + esc(g.jogadores[f.vencedor].nome) + " cumpriu o objetivo secreto!"
+      : "⏱️ Fim das rodadas: " + esc(g.jogadores[f.vencedor].nome) + " venceu com mais estados!";
+    var totalFakes = s.fakesAcreditadas + s.fakesDesmentidas;
+    painel('<h2>Fim de jogo</h2><div class="acoes"><button class="btn verde bloco" onclick="location.reload()">🔄 Nova partida</button></div>');
+    $("fala").textContent = s.fakesAcreditadas
+      ? "Viu como é fácil? " + s.fakesAcreditadas + " fake(s) colaram só porque eram convincentes."
+      : "Ninguém caiu em fake. Vocês são bons mesmo… ou tiveram sorte?";
+    return modal({
+      titulo: titulo,
+      html: "<h3 style='font-family:var(--display);font-weight:400;margin:6px 0'>📊 Placar da manipulação</h3>" +
+        '<div class="placar">' +
+        "<div><b>" + s.fakesAcreditadas + "</b>fakes acreditadas" + (totalFakes ? " de " + totalFakes : "") + "</div>" +
+        "<div><b>" + s.fakesDesmentidas + "</b>fakes desmentidas</div>" +
+        "<div><b>" + s.fatosDuvidados + "</b>votos duvidando de FATO</div>" +
+        "<div><b>" + g.termometro + "/" + R.termometroMax + "</b>polarização final</div></div>" +
+        '<p class="dica">O algoritmo do jogo só olhava a votação: quem convencia mais, conquistava, fosse verdade ou não. É assim que bolhas e fake news se alimentam.</p>' +
+        "<h3 style='font-family:var(--display);font-weight:400;margin:10px 0 4px'>🗞️ Tudo o que circulou</h3>" +
+        '<table class="hist"><thead><tr><th>Notícia</th><th>Era</th><th>Mesa</th><th>Fonte</th></tr></thead><tbody>' +
+        s.historico.map(function (h) {
+          return "<tr><td>" + esc(h.carta.manchete) + "</td><td><b style='color:" + (h.carta.tipo === "FAKE" ? "var(--fake)" : "var(--fato)") + "'>" +
+            h.carta.tipo + "</b></td><td>" + (h.impulsionou ? "acreditou" : "duvidou") + "</td><td>" +
+            (h.carta.fonte_url ? '<a href="' + esc(h.carta.fonte_url) + '" target="_blank" rel="noopener">' + esc(h.carta.fonte_nome) + "</a>" : esc(h.carta.fonte_nome || "")) +
+            "</td></tr>";
+        }).join("") + "</tbody></table>",
+      botoes: [{ txt: "Ver o mapa", valor: "mapa" }, { txt: "🔄 Nova partida", cls: "verde grande", valor: "nova" }]
+    }).then(function (v) { if (v === "nova") location.reload(); });
+  }
+
+  /* ---------- Setup ---------- */
+  var NOMES_BOT = ["Capivara", "Lobo-guará", "Mico-leão", "Tucano", "Jabuti", "Tamanduá"];
+  function setup() {
+    var assentos = [
+      { nome: "Jogador 1", bot: false },
+      { nome: NOMES_BOT[0], bot: true },
+      { nome: NOMES_BOT[1], bot: true },
+      { nome: NOMES_BOT[2], bot: true }
+    ];
+    function linhas() {
+      return assentos.map(function (a, i) {
+        return '<div class="assento"><span class="cor" style="background:' + D.CORES[i].hex + '"></span>' +
+          '<input aria-label="Nome do jogador ' + (i + 1) + '" data-nome="' + i + '" value="' + esc(a.nome) + '">' +
+          '<select aria-label="Tipo do jogador ' + (i + 1) + '" data-bot="' + i + '"><option value="0"' + (a.bot ? "" : " selected") + '>🙋 Pessoa</option>' +
+          '<option value="1"' + (a.bot ? " selected" : "") + ">🤖 Bot</option></select>" +
+          '<button class="btn" data-rem="' + i + '" title="Remover"' + (assentos.length <= 3 ? " disabled" : "") + ">✕</button></div>";
+      }).join("");
+    }
+    return modal({
+      titulo: "Nova partida",
+      html: '<div style="display:flex;gap:14px;align-items:center;margin-bottom:10px"><span style="width:90px;flex:none">' + A.caramelo + "</span>" +
+        "<p style='margin:0'>Cada jogador recebe um <b>papel</b>, um <b>objetivo secreto</b>, " + brl(R.dinheiroInicial) + " e 3 estados. " +
+        "Para conquistar território, você não rola dados: <b>apresenta uma notícia e convence a mesa</b>. " +
+        "O algoritmo impulsiona o que a maioria acredita, seja FATO ou FAKE.</p></div>" +
+        '<div class="assentos" id="assentos">' + linhas() + "</div>" +
+        '<div style="margin-top:10px"><button class="btn" id="addAssento">＋ Adicionar jogador</button></div>' +
+        '<p class="dica">3 a 6 jogadores. Pessoas jogam passando o aparelho; bots completam a mesa. Precisa de pelo menos 1 pessoa.</p>' +
+        '<p id="avisoSetup" role="alert" style="color:var(--fake);font-weight:800;margin:0"></p>',
+      botoes: [{ txt: "Começar!", cls: "verde grande" }],
+      montar: function (el, fechar) {
+        function ler() {
+          Array.prototype.forEach.call(el.querySelectorAll("[data-nome]"), function (inp) { assentos[+inp.getAttribute("data-nome")].nome = inp.value.trim(); });
+          Array.prototype.forEach.call(el.querySelectorAll("[data-bot]"), function (s) { assentos[+s.getAttribute("data-bot")].bot = s.value === "1"; });
+        }
+        function redesenhar() {
+          el.querySelector("#assentos").innerHTML = linhas();
+          el.querySelector("#addAssento").disabled = assentos.length >= 6;
+          Array.prototype.forEach.call(el.querySelectorAll("[data-rem]"), function (b) {
+            b.onclick = function () { ler(); assentos.splice(+b.getAttribute("data-rem"), 1); redesenhar(); };
+          });
+        }
+        el.querySelector("#addAssento").onclick = function () {
+          ler();
+          if (assentos.length < 6) assentos.push({ nome: NOMES_BOT[assentos.length] || "Bot", bot: true });
+          redesenhar();
+        };
+        el.querySelector(".botoes .btn").onclick = function () {
+          ler();
+          if (!assentos.some(function (a) { return !a.bot; })) { el.querySelector("#avisoSetup").textContent = "Coloque pelo menos uma pessoa na mesa."; return; }
+          assentos.forEach(function (a, i) { if (!a.nome) a.nome = "Jogador " + (i + 1); });
+          fechar(assentos);
+        };
+        redesenhar();
+      }
+    });
+  }
+
+  async function revelarPapeis() {
+    for (var k = 0; k < g.jogadores.length; k++) {
+      var j = g.jogadores[k];
+      if (j.bot) continue;
+      await passarPara(j, "Você vai ver seu papel e seu objetivo secreto.");
+      await modal({
+        titulo: "Suas cartas, " + esc(j.nome),
+        html: '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">' +
+          RD.papel(E.papel(j.papel)) + RD.objetivo(E.objetivo(j.objetivo)) + "</div>" +
+          '<p class="dica centro">O papel é público. O objetivo é segredo: você pode revê-lo no seu turno.</p>',
+        botoes: [{ txt: "Entendi, esconder", cls: "verde" }]
+      });
+    }
+  }
+
+  async function iniciar() {
+    $("logoTopo").innerHTML = A.caramelo;
+    $("logoNarrador").innerHTML = A.caramelo;
+    var assentos = await setup();
+    g = E.novoJogo({ jogadores: assentos, noticias: window.ZB_NOTICIAS, impactos: window.ZB_IMPACTOS });
+    montarMapa();
+    render();
+    await revelarPapeis();
+    falar("Começou! Lembrem: o algoritmo não checa nada, só conta votos.");
+    proximoTurno();
+  }
+
+  iniciar();
+})();

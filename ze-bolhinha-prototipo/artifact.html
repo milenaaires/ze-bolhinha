@@ -1,0 +1,61 @@
+<title>Zé Bolhinha</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+
+  <header class="topo">
+    <span class="logo" id="logoTopo"></span>
+    <div>
+      <h1>Zé Bolhinha</h1>
+      <div class="sub">o jogo do algoritmo · quem convence, conquista</div>
+    </div>
+    <span class="espaco"></span>
+    <span class="rodada" id="rodada">Rodada 1/15</span>
+    <span class="termometro" title="Termômetro de polarização: sobe quando uma FAKE é impulsionada. Se chegar a 10, todo mundo perde.">
+      🌡️ Polarização <span class="barra" id="termoBarra"></span> <span id="termoNum">0/10</span>
+    </span>
+    <nav>
+      <a href="regras.html" target="_blank">📖 Regras</a>
+      <a href="cartas.html" target="_blank">🖨️ Imprimir cartas</a>
+    </nav>
+  </header>
+  <div class="calcadao" aria-hidden="true"></div>
+
+  <main class="jogo">
+    <section class="caixa mapa-wrap">
+      <div id="mapa"></div>
+      <div class="mapa-legenda" id="legenda"></div>
+      <div class="narrador" aria-live="polite">
+        <span class="logo" id="logoNarrador"></span>
+        <div class="fala" id="fala">Au au! Eu sou o Zé Bolhinha. Bora ver quem convence mais?</div>
+      </div>
+    </section>
+
+    <aside style="display:grid; gap:16px; align-content:start;">
+      <section class="caixa">
+        <h2>Jogadores</h2>
+        <div class="jogadores" id="jogadores"></div>
+      </section>
+      <section class="caixa" id="painelAcoes"></section>
+      <section class="caixa">
+        <h2>Linha do tempo</h2>
+        <ol class="log" id="log" reversed></ol>
+      </section>
+    </aside>
+  </main>
+
+  <p class="rodape">
+    Protótipo do Grupo 1 · Projeto Zé Bolhinha · As notícias têm fonte no verso de cada carta.<br>
+    Mapa: <a href="https://github.com/VictorCazanave/svg-maps" target="_blank" rel="noopener">@svg-maps/brazil</a> (CC BY 4.0).
+  </p>
+
+  <div id="modalRaiz"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/noticias.js"></script>
+  <script src="js/mapa-brasil.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/bots.js"></script>
+  <script src="js/ui.js"></script>

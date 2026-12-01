@@ -1,0 +1,53 @@
+# Zé Bolhinha: protótipo do jogo de cartas
+
+Protótipo da Sofia para a reunião de 24/11 do Grupo 1 (issue #34). Objetivo votado em 19/11: **do lado do algoritmo, simular como as pessoas são facilmente manipuladas por notícias falsas e desinformação.**
+
+## Como abrir
+
+Não precisa instalar nada. Dê duplo clique nos arquivos:
+
+| Arquivo | Para quê |
+|---|---|
+| `index.html` | Jogar na tela, passando o aparelho entre as pessoas, com bots opcionais para completar a mesa (3 a 6 jogadores) |
+| `cartas.html` | Imprimir tudo em A4: notícias (frente e verso), impactos, papéis, objetivos, obras, notas de R$ 200, tabuleiro e fichas |
+| `regras.html` | Manual curto e argumentos para a apresentação |
+
+## A ideia em 30 segundos
+
+- Você conquista estados **convencendo a mesa**, não rolando dados.
+- No seu turno, você apresenta uma manchete. Só você vê se ela é FATO ou FAKE, e pode blefar. A mesa vota **Acredito** ou **Duvido**.
+- **O algoritmo impulsiona o que a maioria acredita.** Se a maioria acreditar, você conquista o estado, seja a notícia verdadeira ou falsa.
+- Quando uma fake engana a mesa, o **termômetro de polarização** sobe. Se ele chegar a 10, **todo mundo perde**.
+- Também há fatos históricos absurdos e reais (Jânio e o biquíni, o rinoceronte Cacareco), obras públicas e licitações.
+
+## Conteúdo e fontes
+
+- As 27 notícias e os 8 impactos estão em `js/noticias.js`, cada um com link para a fonte (Aos Fatos, Boatos.org, Câmara dos Deputados, Fiocruz, jornais).
+- Seguindo o que o grupo combinou, **nada é partidário**: são curiosidades históricas e boatos virais de saúde, golpes e clima.
+- Para revisar antes de imprimir:
+  - **Discoporto (MT):** só uma fonte encontrada.
+  - **Cacareco:** o número de votos varia entre as fontes (cerca de 95 a 100 mil).
+  - **Checadores:** 11 das 14 fakes vêm do Aos Fatos. Dá para variar com a Lupa ou o Comprova.
+
+## Estrutura
+
+```
+js/data.js          estados, vizinhanças, papéis, objetivos, obras, regras numéricas
+js/noticias.js      cartas de notícia e impacto
+js/engine.js        regras puras (sem DOM)
+js/bots.js          comportamento dos bots
+js/ui.js            interface do jogo
+js/render.js        desenho das cartas (tela e impressão)
+js/art.js           ilustrações em SVG (Zé Bolhinha caramelo, lobo-guará, óculos)
+js/mapa-brasil.js   contornos dos estados
+tests/simular.js    simula partidas só com bots
+```
+
+Para mudar valores (dinheiro inicial, multas, tamanho do termômetro, número de rodadas), edite `REGRAS` em `js/data.js`.
+
+Para testar o equilíbrio do jogo, rode `node tests/simular.js 500`. Ele mostra como as partidas terminam e quais objetivos vencem mais.
+
+## Créditos
+
+- **Mapa:** [@svg-maps/brazil](https://github.com/VictorCazanave/svg-maps), de Victor Cazanave, licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Ilustrações e textos:** feitos para o protótipo. As notas de R$ 200 são "dinheiro de mentirinha" do Banco da Bolha.

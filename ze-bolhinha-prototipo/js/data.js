@@ -1,0 +1,139 @@
+/* Zé Bolhinha — dados do jogo (estados, papéis, objetivos, obras).
+   As notícias e os impactos ficam em js/noticias.js. */
+(function (root) {
+  var ESTADOS = {
+    AC: { nome: "Acre", regiao: "Norte" },
+    AM: { nome: "Amazonas", regiao: "Norte" },
+    RR: { nome: "Roraima", regiao: "Norte" },
+    PA: { nome: "Pará", regiao: "Norte" },
+    AP: { nome: "Amapá", regiao: "Norte" },
+    RO: { nome: "Rondônia", regiao: "Norte" },
+    TO: { nome: "Tocantins", regiao: "Norte" },
+    MA: { nome: "Maranhão", regiao: "Nordeste" },
+    PI: { nome: "Piauí", regiao: "Nordeste" },
+    CE: { nome: "Ceará", regiao: "Nordeste" },
+    RN: { nome: "Rio Grande do Norte", regiao: "Nordeste" },
+    PB: { nome: "Paraíba", regiao: "Nordeste" },
+    PE: { nome: "Pernambuco", regiao: "Nordeste" },
+    AL: { nome: "Alagoas", regiao: "Nordeste" },
+    SE: { nome: "Sergipe", regiao: "Nordeste" },
+    BA: { nome: "Bahia", regiao: "Nordeste" },
+    MT: { nome: "Mato Grosso", regiao: "Centro-Oeste" },
+    MS: { nome: "Mato Grosso do Sul", regiao: "Centro-Oeste" },
+    GO: { nome: "Goiás", regiao: "Centro-Oeste" },
+    DF: { nome: "Distrito Federal", regiao: "Centro-Oeste" },
+    MG: { nome: "Minas Gerais", regiao: "Sudeste" },
+    ES: { nome: "Espírito Santo", regiao: "Sudeste" },
+    RJ: { nome: "Rio de Janeiro", regiao: "Sudeste" },
+    SP: { nome: "São Paulo", regiao: "Sudeste" },
+    PR: { nome: "Paraná", regiao: "Sul" },
+    SC: { nome: "Santa Catarina", regiao: "Sul" },
+    RS: { nome: "Rio Grande do Sul", regiao: "Sul" }
+  };
+
+  // Fronteiras terrestres entre estados
+  var VIZINHOS = {
+    AC: ["AM", "RO"],
+    AM: ["AC", "RO", "MT", "PA", "RR"],
+    RR: ["AM", "PA"],
+    PA: ["AM", "RR", "AP", "MA", "TO", "MT"],
+    AP: ["PA"],
+    RO: ["AC", "AM", "MT"],
+    TO: ["PA", "MA", "PI", "BA", "GO", "MT"],
+    MA: ["PA", "TO", "PI"],
+    PI: ["MA", "TO", "BA", "PE", "CE"],
+    CE: ["PI", "PE", "PB", "RN"],
+    RN: ["CE", "PB"],
+    PB: ["RN", "CE", "PE"],
+    PE: ["PB", "CE", "PI", "BA", "AL"],
+    AL: ["PE", "BA", "SE"],
+    SE: ["AL", "BA"],
+    BA: ["SE", "AL", "PE", "PI", "TO", "GO", "MG", "ES"],
+    MT: ["RO", "AM", "PA", "TO", "GO", "MS"],
+    MS: ["MT", "GO", "MG", "SP", "PR"],
+    GO: ["MT", "TO", "BA", "MG", "MS", "DF"],
+    DF: ["GO", "MG"],
+    MG: ["BA", "GO", "DF", "MS", "SP", "RJ", "ES"],
+    ES: ["BA", "MG", "RJ"],
+    RJ: ["ES", "MG", "SP"],
+    SP: ["RJ", "MG", "MS", "PR"],
+    PR: ["SP", "MS", "SC"],
+    SC: ["PR", "RS"],
+    RS: ["SC"]
+  };
+
+  var PAPEIS = [
+    { id: "influencer", nome: "Influencer", icone: "📱",
+      poder: "Quando apresenta uma notícia, seus seguidores somam +1 voto ACREDITO." },
+    { id: "politico", nome: "Político", icone: "🎤",
+      poder: "Paga 30% menos em obras e em licitações que vencer." },
+    { id: "jornalista", nome: "Jornalista", icone: "📰",
+      poder: "Antes de votar, pode pagar R$ 100 para espiar o verso da notícia." },
+    { id: "empresario", nome: "Empresário", icone: "💼",
+      poder: "Recebe +R$ 200 de renda a cada turno." },
+    { id: "tiodozap", nome: "Tio do Zap", icone: "👴",
+      poder: "Pode reencaminhar uma FAKE já desmentida, em vez de comprar notícia nova." },
+    { id: "checadora", nome: "Checadora", icone: "🕶️",
+      poder: "Ganha R$ 200 do banco sempre que DUVIDA de uma notícia que era FAKE." }
+  ];
+
+  // tipo: regiao (min estados da região), estados (total), obras, dinheiro, fatos, combo
+  var OBJETIVOS = [
+    { id: "nordeste", texto: "Domine 6 estados do Nordeste.", tipo: "regiao", regiao: "Nordeste", min: 6 },
+    { id: "norte", texto: "Domine 5 estados do Norte.", tipo: "regiao", regiao: "Norte", min: 5 },
+    { id: "sudeste_sul", texto: "Domine todo o Sudeste e mais 1 estado do Sul.", tipo: "combo",
+      partes: [{ regiao: "Sudeste", min: 4 }, { regiao: "Sul", min: 1 }] },
+    { id: "sul_ms", texto: "Domine todo o Sul e o Mato Grosso do Sul.", tipo: "lista", ufs: ["PR", "SC", "RS", "MS"] },
+    { id: "centro", texto: "Domine todo o Centro-Oeste e o Tocantins.", tipo: "lista", ufs: ["MT", "MS", "GO", "DF", "TO"] },
+    { id: "estados", texto: "Domine 10 estados quaisquer.", tipo: "estados", min: 10 },
+    { id: "obras", texto: "Tenha 4 contratos de obras públicas.", tipo: "obras", min: 4 },
+    { id: "dinheiro", texto: "Junte R$ 4.000 no bolso.", tipo: "dinheiro", min: 4000 },
+    { id: "fatos", texto: "Conquiste 4 estados usando notícias que eram FATO.", tipo: "fatos", min: 4 }
+  ];
+
+  var OBRAS = [
+    { id: "ponte", nome: "Ponte que liga nada a lugar nenhum", uf: "RJ", preco: 800, icone: "🌉" },
+    { id: "transposicao", nome: "Transposição de rio", uf: "PE", preco: 900, icone: "🚰" },
+    { id: "estadio", nome: "Estádio padrão Copa", uf: "AM", preco: 1000, icone: "🏟️" },
+    { id: "rodoanel", nome: "Rodoanel que nunca termina", uf: "SP", preco: 1000, icone: "🛣️" },
+    { id: "ferrovia", nome: "Ferrovia da soja", uf: "MT", preco: 900, icone: "🚂" },
+    { id: "porto", nome: "Porto de águas profundas", uf: "BA", preco: 800, icone: "⚓" },
+    { id: "metro", nome: "Metrô de 3 estações", uf: "MG", preco: 700, icone: "🚇" },
+    { id: "eolico", nome: "Parque eólico", uf: "RN", preco: 600, icone: "🌬️" },
+    { id: "usina", nome: "Usina hidrelétrica", uf: "PA", preco: 1000, icone: "⚡" },
+    { id: "aeroporto", nome: "Aeroporto internacional", uf: "DF", preco: 700, icone: "✈️" },
+    { id: "ponte_sul", nome: "Ponte estaiada", uf: "SC", preco: 700, icone: "🌁" },
+    { id: "canal", nome: "Canal de irrigação", uf: "CE", preco: 600, icone: "💧" },
+    { id: "bondinho", nome: "Teleférico turístico", uf: "PR", preco: 600, icone: "🚡" },
+    { id: "hospital", nome: "Hospital regional", uf: "GO", preco: 700, icone: "🏥" }
+  ];
+
+  var CORES = [
+    { id: "verde", hex: "#13955b", nome: "Verde-bandeira" },
+    { id: "amarelo", hex: "#e8b400", nome: "Amarelo-canarinho" },
+    { id: "azul", hex: "#1f4fa8", nome: "Azul-anil" },
+    { id: "rosa", hex: "#e0457b", nome: "Rosa-chita" },
+    { id: "laranja", hex: "#e0712b", nome: "Laranja-caju" },
+    { id: "roxo", hex: "#7a3fb0", nome: "Roxo-açaí" }
+  ];
+
+  var REGRAS = {
+    dinheiroInicial: 1000,
+    estadosIniciais: 3,
+    renda: 200,
+    rendaPorObra: 100,
+    rendaEmpresario: 200,
+    multaFakeDesmentida: 200,
+    multaNegacionismo: 100,
+    bonusChecadora: 200,
+    custoEspiar: 100,
+    descontoPolitico: 0.3,
+    lanceMinimoLicitacao: 0.5,
+    termometroMax: 10,
+    rodadasMax: 15,
+    tempoDebate: 60
+  };
+
+  root.ZB_DATA = { ESTADOS: ESTADOS, VIZINHOS: VIZINHOS, PAPEIS: PAPEIS, OBJETIVOS: OBJETIVOS,
+    OBRAS: OBRAS, CORES: CORES, REGRAS: REGRAS };
+})(typeof window !== "undefined" ? window : globalThis);

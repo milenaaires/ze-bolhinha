@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zé Bolhinha — cartas para imprimir</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    @page { size: A4; margin: 0; }
+    .barra-imp { position: sticky; top: 0; z-index: 5; background: var(--papel); border-bottom: 2.5px solid var(--borda); padding: 10px 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .barra-imp label { font-weight: 800; font-size: 14px; display: inline-flex; gap: 4px; align-items: center; }
+    .folhas { display: grid; gap: 18px; justify-content: center; padding: 18px 8px; }
+    .folha { width: 210mm; height: 297mm; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.25); padding: 10mm; position: relative; overflow: hidden; }
+    .folha .titulo-folha { position: absolute; top: 3mm; left: 10mm; right: 10mm; font: 800 8pt var(--texto); color: #777; display: flex; justify-content: space-between; }
+    .grade { display: grid; grid-template-columns: repeat(3, 63mm); grid-auto-rows: 88mm; gap: 0; justify-content: center; margin-top: 2mm; }
+    .grade .carta { width: 63mm; height: 88mm; border-radius: 3mm; box-shadow: none; border-width: 0.6mm; outline: 0.2mm dashed #aaa; outline-offset: 0; }
+    .grade .carta .cab { font-size: 7.5pt; padding: 1.6mm 3mm; }
+    .grade .carta .corpo { padding: 3mm; gap: 2mm; font-size: 8.5pt; }
+    .grade .zap .manchete { font-size: 11pt; }
+    .grade .zap { padding: 2.5mm; }
+    .grade .zap .encaminhada, .grade .zap .hora { font-size: 6.5pt; }
+    .grade .carimbo { font-size: 20pt; border-width: 1mm; padding: 0 3mm; margin: 1mm 0; }
+    .grade .verso .explica { font-size: 8.5pt; }
+    .grade .verso .fonte { font-size: 6.5pt; }
+    .grade .carta.impacto .corpo div:first-child { font-size: 11pt !important; }
+    .grade .carta [style*="font-size:40px"], .grade .carta [style*="font-size:38px"], .grade .carta [style*="font-size:34px"] { font-size: 24pt !important; }
+    .grade .carta [style*="font-size:22px"] { font-size: 14pt !important; }
+    .grade .carta [style*="font-size:20px"] { font-size: 13pt !important; }
+    .grade .carta [style*="font-size:19px"], .grade .carta [style*="font-size:18px"], .grade .carta [style*="font-size:17px"] { font-size: 11pt !important; }
+    .grade .carta [style*="font-size:14px"], .grade .carta [style*="font-size:13px"] { font-size: 8.5pt !important; }
+    .grade .carta [style*="font-size:12px"] { font-size: 7pt !important; }
+    .costas { align-items: center; justify-content: center; text-align: center; background: var(--verde); color: #fff; }
+    .costas .logo-c { width: 30mm; height: 30mm; margin: 0 auto; }
+    .costas b { font-family: var(--display); font-weight: 400; font-size: 14pt; display: block; }
+    .grade-notas { display: grid; grid-template-columns: repeat(2, 90mm); grid-auto-rows: 42mm; gap: 3mm; justify-content: center; margin-top: 4mm; }
+    .grade-notas .nota200 { width: 90mm; height: 42mm; }
+    .grade-notas .nota200-lobo { width: 30mm; height: 30mm; }
+    .grade-notas .nota200-valor { font-size: 30pt; }
+    .mapa-imp svg { width: 100%; height: 205mm; }
+    .mapa-imp path { fill: #fffdf6; stroke: #22180f; stroke-width: 1.2; }
+    .mapa-imp text { font: 800 9px var(--texto); text-anchor: middle; dominant-baseline: central; }
+    .trilha { display: flex; gap: 1.5mm; margin-top: 3mm; align-items: center; font: 800 9pt var(--texto); flex-wrap: wrap; }
+    .trilha span.casa { width: 9mm; height: 9mm; border: 0.5mm solid var(--borda); border-radius: 2mm; display: inline-flex; align-items: center; justify-content: center; }
+    .fichas { display: grid; grid-template-columns: repeat(10, 16mm); grid-auto-rows: 16mm; gap: 2mm; justify-content: center; margin-top: 4mm; }
+    .fichas i { border: 0.5mm solid var(--borda); border-radius: 50%; display: block; }
+    .aviso { max-width: 900px; margin: 0 auto; padding: 0 16px; }
+    @media print {
+      body { background: #fff; }
+      .barra-imp, .aviso, .rodape { display: none !important; }
+      .folhas { padding: 0; gap: 0; display: block; }
+      .folha { box-shadow: none; page-break-after: always; break-after: page; }
+      .folha.oculta { display: none; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+    .folha.oculta { opacity: .25; }
+  </style>
+</head>
+<body>
+  <div class="barra-imp">
+    <button class="btn verde" onclick="window.print()">🖨️ Imprimir</button>
+    <span class="dica">Imprimir:</span>
+    <label><input type="checkbox" data-sec="noticias" checked> Notícias (frente e verso)</label>
+    <label><input type="checkbox" data-sec="impactos" checked> Impactos</label>
+    <label><input type="checkbox" data-sec="papeis" checked> Papéis e objetivos</label>
+    <label><input type="checkbox" data-sec="obras" checked> Obras</label>
+    <label><input type="checkbox" data-sec="dinheiro" checked> Dinheiro</label>
+    <label><input type="checkbox" data-sec="tabuleiro" checked> Tabuleiro e fichas</label>
+    <a href="index.html" style="margin-left:auto;font-weight:800">← Voltar ao jogo</a>
+  </div>
+  <div class="aviso">
+    <p class="dica"><b>Como imprimir:</b> A4, escala 100%, sem margens. As notícias vêm em pares de páginas (frente e verso): use
+      <i>frente e verso pela borda longa</i>. Sem duplex? Imprima as duas e cole o verso atrás da frente. Corte pela linha tracejada.
+      O dinheiro é de mentirinha: imprima a página 2 ou 3 vezes.</p>
+  </div>
+  <div class="folhas" id="folhas"></div>
+  <p class="rodape">Mapa: @svg-maps/brazil (CC BY 4.0).</p>
+
+  <script src="js/data.js"></script>
+  <script src="js/noticias.js"></script>
+  <script src="js/mapa-brasil.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/render.js"></script>
+  <script>
+  (function () {
+    var D = ZB_DATA, A = ZB_ART, RD = ZB_RENDER;
+    var html = "";
+    function folha(sec, titulo, conteudo) {
+      html += '<section class="folha" data-sec="' + sec + '"><div class="titulo-folha"><span>Zé Bolhinha · ' + titulo +
+        '</span><span>✂︎ corte na linha tracejada</span></div>' + conteudo + "</section>";
+    }
+    function lotes(arr, n) { var r = []; for (var i = 0; i < arr.length; i += n) r.push(arr.slice(i, i + n)); return r; }
+    function grade(cartas) { return '<div class="grade">' + cartas.join("") + "</div>"; }
+    // espelha cada linha de 3 para o verso alinhar na impressão frente e verso (borda longa)
+    function espelhar(cartas) {
+      var out = [];
+      for (var i = 0; i < 9; i += 3) {
+        var linha = [cartas[i] || "<div></div>", cartas[i + 1] || "<div></div>", cartas[i + 2] || "<div></div>"];
+        out = out.concat(linha.reverse());
+      }
+      return out;
+    }
+
+    lotes(ZB_NOTICIAS, 9).forEach(function (l, k) {
+      folha("noticias", "Notícias " + (k + 1) + " · FRENTE", grade(l.map(function (c) { return RD.noticiaFrente(c); })));
+      folha("noticias", "Notícias " + (k + 1) + " · VERSO", grade(espelhar(l.map(function (c) { return RD.noticiaVerso(c); }))));
+    });
+    lotes(ZB_IMPACTOS, 9).forEach(function (l, k) {
+      folha("impactos", "Impactos " + (k + 1), grade(l.map(RD.impacto)));
+    });
+    var po = D.PAPEIS.map(RD.papel).concat(D.OBJETIVOS.map(RD.objetivo));
+    lotes(po, 9).forEach(function (l, k) { folha("papeis", "Papéis e objetivos " + (k + 1), grade(l)); });
+    lotes(D.OBRAS.map(RD.obra), 9).forEach(function (l, k) { folha("obras", "Obras públicas " + (k + 1), grade(l)); });
+
+    var notas = []; for (var i = 0; i < 12; i++) notas.push(A.nota200(false));
+    folha("dinheiro", "Dinheiro (imprima 2 ou 3 vezes)", '<div class="grade-notas">' + notas.join("") + "</div>");
+
+    var trilhaT = ""; for (var t = 0; t <= D.REGRAS.termometroMax; t++) trilhaT += '<span class="casa" style="background:' +
+      (t === D.REGRAS.termometroMax ? "#d62f3a;color:#fff" : "hsl(" + (120 - t * 12) + ",70%," + (85 - t * 3) + "%)") + '">' + t + "</span>";
+    var trilhaR = ""; for (var r = 1; r <= D.REGRAS.rodadasMax; r++) trilhaR += '<span class="casa">' + r + "</span>";
+    folha("tabuleiro", "Tabuleiro",
+      '<div style="display:flex;align-items:center;gap:4mm;margin-top:2mm"><span style="width:18mm">' + A.caramelo +
+      '</span><div><div style="font-family:var(--display);font-size:20pt">Zé Bolhinha</div><div style="font-weight:800">o jogo do algoritmo · quem convence, conquista</div></div></div>' +
+      '<div class="mapa-imp" id="mapaImp"></div>' +
+      '<div class="trilha">🌡️ Polarização ' + trilhaT + "</div>" +
+      '<div class="trilha">🗓️ Rodada ' + trilhaR + "</div>");
+    var fichas = "";
+    D.CORES.forEach(function (c) { for (var f = 0; f < 10; f++) fichas += '<i style="background:' + c.hex + '"></i>'; });
+    folha("tabuleiro", "Fichas de território (10 por jogador)",
+      '<p style="font-weight:800;margin:6mm 0 0">Recorte as fichas e coloque sobre os estados que cada jogador domina.</p><div class="fichas">' + fichas + "</div>" +
+      '<div class="grade" style="margin-top:8mm">' +
+      ['<div class="carta costas"><div class="corpo" style="justify-content:center"><div class="logo-c">' + A.caramelo + '</div><b>NOTÍCIA</b>fato ou fake?</div></div>',
+       '<div class="carta costas" style="background:var(--azul)"><div class="corpo" style="justify-content:center"><div class="logo-c">' + A.caramelo + '</div><b>IMPACTO</b>a história é real</div></div>',
+       '<div class="carta costas" style="background:var(--tinta)"><div class="corpo" style="justify-content:center"><div class="logo-c">' + A.caramelo + '</div><b>OBJETIVO</b>segredo!</div></div>'].join("") +
+      "</div>");
+
+    document.getElementById("folhas").innerHTML = html;
+    // Dentro da página publicada a janela de impressão é bloqueada: troca o botão por uma orientação.
+    var emFrame = false; try { emFrame = window.self !== window.top; } catch (e) { emFrame = true; }
+    if (emFrame) {
+      var bt = document.querySelector(".barra-imp .btn");
+      bt.outerHTML = '<span class="dica" style="font-weight:800">Para imprimir, use o PDF <b>cartas.pdf</b> que acompanha o protótipo (ou abra esta página no computador e use Ctrl+P).</span>';
+    }
+
+    // mapa para imprimir
+    var M = MAPA_BRASIL, ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", M.viewBox);
+    Object.keys(M.paths).forEach(function (uf) {
+      var p = document.createElementNS(ns, "path"); p.setAttribute("d", M.paths[uf]); p.setAttribute("data-uf", uf); svg.appendChild(p);
+    });
+    document.getElementById("mapaImp").appendChild(svg);
+    Object.keys(M.paths).forEach(function (uf) {
+      var bb = svg.querySelector('[data-uf="' + uf + '"]').getBBox();
+      var t = document.createElementNS(ns, "text");
+      t.setAttribute("x", bb.x + bb.width / 2); t.setAttribute("y", bb.y + bb.height / 2);
+      t.textContent = uf; svg.appendChild(t);
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll("[data-sec]"), function (cb) {
+      if (cb.tagName !== "INPUT") return;
+      cb.onchange = function () {
+        Array.prototype.forEach.call(document.querySelectorAll('.folha[data-sec="' + cb.getAttribute("data-sec") + '"]'), function (f) {
+          f.classList.toggle("oculta", !cb.checked);
+        });
+      };
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+/* Zé Bolhinha — desenho das cartas (usado no jogo e na página de impressão). */
+(function (root) {
+  var D = root.ZB_DATA, A = root.ZB_ART;
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function brl(v) { return "R$ " + Number(v).toLocaleString("pt-BR"); }
+
+  function noticiaFrente(c, opts) {
+    opts = opts || {};
+    return '<div class="carta noticia">' +
+      '<div class="cab"><span>📰 NOTÍCIA</span><span>' + (c.reencaminhada ? "🔁 REENCAMINHADA" : "FATO OU FAKE?") + '</span></div>' +
+      '<div class="corpo">' +
+      '<div class="zap"><div class="encaminhada">↪︎ Encaminhada com frequência</div>' +
+      '<div class="manchete">' + esc(c.manchete) + '</div><div class="hora">' + (c.ano ? esc(c.ano) + " · " : "") + '✓✓</div></div>' +
+      (opts.alvo ? '<div class="alvo-txt">🎯 Alvo: ' + esc(D.ESTADOS[opts.alvo].nome) + " (" + opts.alvo + ")</div>" : "") +
+      '</div></div>';
+  }
+
+  function noticiaVerso(c) {
+    return '<div class="carta noticia verso">' +
+      '<div class="cab"><span>🔎 CHECAGEM</span><span>' + (c.ano ? esc(c.ano) : "") + '</span></div>' +
+      '<div class="corpo">' +
+      '<div><span class="carimbo ' + c.tipo + '">' + c.tipo + '</span></div>' +
+      '<div class="explica">' + esc(c.explicacao) + '</div>' +
+      '<div class="fonte">Fonte: ' + (c.fonte_url
+        ? '<a href="' + esc(c.fonte_url) + '" target="_blank" rel="noopener">' + esc(c.fonte_nome || c.fonte_url) + "</a>"
+        : esc(c.fonte_nome)) + '</div>' +
+      '</div></div>';
+  }
+
+  function impacto(c) {
+    return '<div class="carta impacto">' +
+      '<div class="cab"><span>⚡ IMPACTO</span><span>' + (c.ano ? esc(c.ano) : "") + '</span></div>' +
+      '<div class="corpo">' +
+      '<div style="font-weight:900;font-size:18px;line-height:1.2">' + esc(c.titulo) + '</div>' +
+      '<div style="font-size:14px">' + esc(c.explicacao) + '</div>' +
+      '<div style="background:var(--amarelo);border:2px solid var(--borda);border-radius:10px;padding:6px 10px;font-weight:900">' +
+      esc(c.efeitoTexto) + '</div>' +
+      '<div class="fonte" style="font-size:12px;color:var(--tinta-suave)">Fato real · Fonte: ' +
+      (c.fonte_url ? '<a href="' + esc(c.fonte_url) + '" target="_blank" rel="noopener">' + esc(c.fonte_nome) + "</a>" : esc(c.fonte_nome)) +
+      '</div></div></div>';
+  }
+
+  function papel(p) {
+    return '<div class="carta papel">' +
+      '<div class="cab"><span>🎭 PAPEL</span><span>público</span></div>' +
+      '<div class="corpo" style="align-items:center;text-align:center">' +
+      '<div style="font-size:40px;line-height:1">' + A.ICONES_PAPEL[p.id].replace("ic-oculos", "ic-oculos grande") + '</div>' +
+      '<div style="font-family:var(--display);font-size:22px">' + esc(p.nome) + '</div>' +
+      '<div style="font-size:14px">' + esc(p.poder) + '</div>' +
+      '</div></div>';
+  }
+
+  function objetivo(o) {
+    return '<div class="carta objetivo">' +
+      '<div class="cab"><span>🤫 OBJETIVO SECRETO</span><span>não mostre!</span></div>' +
+      '<div class="corpo" style="align-items:center;justify-content:center;text-align:center">' +
+      '<div style="font-size:34px">🎯</div>' +
+      '<div style="font-weight:900;font-size:19px;line-height:1.25">' + esc(o.texto) + '</div>' +
+      '<div style="font-size:12px;color:var(--tinta-suave)">Cumpriu? Mostre a carta e vença a partida.</div>' +
+      '</div></div>';
+  }
+
+  function obra(o) {
+    return '<div class="carta obra">' +
+      '<div class="cab"><span>🏗️ OBRA PÚBLICA</span><span>' + o.uf + '</span></div>' +
+      '<div class="corpo" style="text-align:center;align-items:center">' +
+      '<div style="font-size:38px;line-height:1">' + o.icone + '</div>' +
+      '<div style="font-weight:900;font-size:17px;line-height:1.2">' + esc(o.nome) + '</div>' +
+      '<div style="font-size:13px">' + esc(D.ESTADOS[o.uf].nome) + '</div>' +
+      '<div style="font-family:var(--display);font-size:20px">' + brl(o.preco) + '</div>' +
+      '<div style="font-size:12px">Rende R$ 100 por turno a quem tem o contrato · +1 voto DUVIDO na defesa do estado.<br>' +
+      'Licitação: lance mínimo ' + brl(Math.round(o.preco * D.REGRAS.lanceMinimoLicitacao / 100) * 100) + '</div>' +
+      '</div></div>';
+  }
+
+  root.ZB_RENDER = { esc: esc, brl: brl, noticiaFrente: noticiaFrente, noticiaVerso: noticiaVerso,
+    impacto: impacto, papel: papel, objetivo: objetivo, obra: obra };
+})(typeof window !== "undefined" ? window : globalThis);

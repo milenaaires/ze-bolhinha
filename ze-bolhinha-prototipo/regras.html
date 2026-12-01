@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zé Bolhinha — regras</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .regras { max-width: 860px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+    .regras h2 { margin-top: 0; }
+    .regras ol, .regras ul { padding-left: 22px; }
+    .regras li { margin: 4px 0; }
+    .tabela { width: 100%; border-collapse: collapse; }
+    .tabela td, .tabela th { border-bottom: 1px solid #d8ccb4; padding: 6px; text-align: left; vertical-align: top; }
+    .ideia { background: var(--amarelo); }
+    @media print { .topo nav { display: none; } .caixa { box-shadow: none; break-inside: avoid; } }
+  </style>
+</head>
+<body>
+  <header class="topo">
+    <span class="logo" id="logo"></span>
+    <div><h1>Zé Bolhinha</h1><div class="sub">manual do jogo · protótipo do Grupo 1</div></div>
+    <span class="espaco"></span>
+    <nav><a href="index.html">🎮 Jogar</a><a href="cartas.html">🖨️ Cartas</a></nav>
+  </header>
+  <div class="calcadao" aria-hidden="true"></div>
+
+  <main class="regras">
+    <section class="caixa ideia">
+      <h2>💡 A ideia em uma frase</h2>
+      <p style="font-size:18px;margin:0"><b>Num feed, o algoritmo impulsiona o que engaja, não o que é verdade.</b>
+        No Zé Bolhinha você conquista o Brasil convencendo a mesa. Uma fake bem defendida vale tanto quanto um fato, até alguém checar.
+        O preço aparece no termômetro de polarização: se ele estourar, todo mundo perde.</p>
+    </section>
+
+    <section class="caixa">
+      <h2>🧰 O que vem na caixa</h2>
+      <ul>
+        <li><b>Mapa do Brasil</b> com os 27 estados, a trilha do termômetro de polarização (0 a 10) e a trilha de rodadas (1 a 15).</li>
+        <li><b>27 cartas de notícia.</b> Na frente, uma manchete no estilo "encaminhada com frequência". No verso, o carimbo FATO ou FAKE e a fonte da checagem.</li>
+        <li><b>8 cartas de impacto.</b> Fatos históricos absurdos e reais que mexem no dinheiro, no território ou na polarização.</li>
+        <li><b>6 papéis</b> (públicos), <b>9 objetivos</b> (secretos), <b>14 obras públicas</b>, notas de R$ 200 do Banco da Bolha e fichas coloridas.</li>
+      </ul>
+    </section>
+
+    <section class="caixa">
+      <h2>🎬 Preparação (3 a 6 jogadores)</h2>
+      <ol>
+        <li>Cada jogador recebe 1 papel (vira para cima), 1 objetivo (em segredo) e R$ 1.000.</li>
+        <li>Sorteie 3 estados para cada jogador e marque com as fichas da sua cor. Os outros estados começam <b>neutros</b>.</li>
+        <li>Embaralhe as notícias e os impactos. O termômetro começa no 0.</li>
+      </ol>
+    </section>
+
+    <section class="caixa">
+      <h2>🔁 Seu turno</h2>
+      <p>Receba <b>R$ 200</b> de renda, mais R$ 100 por contrato de obra que você tiver. Depois escolha <b>uma</b> ação:</p>
+      <h3>📰 1. Apresentar notícia (o coração do jogo)</h3>
+      <ol>
+        <li>Escolha um <b>estado-alvo</b> vizinho de um dos seus. Pode ser neutro ou de outro jogador.</li>
+        <li>Compre uma notícia e leia o verso <b>escondido</b>. Só você sabe se é FATO ou FAKE.</li>
+        <li>Leia a manchete e defenda a notícia em até <b>1 minuto</b>. Blefar é permitido. Quem é dono do alvo pode rebater.</li>
+        <li>Os outros votam ao mesmo tempo: 👍 <b>Acredito</b> ou 🤨 <b>Duvido</b>.</li>
+        <li><b>Se a maioria acreditar, o algoritmo impulsiona:</b> você conquista o alvo. Se o voto for unânime, a notícia viraliza e você leva também 1 estado neutro vizinho. Empate não impulsiona.</li>
+        <li>Vire a carta e leia a checagem em voz alta:
+          <ul>
+            <li><b>FAKE e a mesa acreditou:</b> o termômetro de polarização sobe 1.</li>
+            <li><b>FAKE e a mesa duvidou:</b> você foi desmentido e paga R$ 200 ao banco.</li>
+            <li><b>FATO e alguém duvidou:</b> cada pessoa que duvidou paga R$ 100 por negacionismo.</li>
+          </ul>
+        </li>
+      </ol>
+      <h3>⚡ 2. Jogar carta de impacto</h3>
+      <p>Compre e aplique o efeito. Exemplo: "Presidente proíbe o biquíni em concursos de beleza": quem domina o RJ paga R$ 300.</p>
+      <h3>🏗️ 3. Obra pública ou licitação</h3>
+      <ul>
+        <li><b>Construir:</b> pague o preço da obra de um estado que é seu. Você fica com o contrato, que rende R$ 100 por turno, e o estado ganha +1 voto DUVIDO na defesa.</li>
+        <li><b>Licitação:</b> abra um leilão da obra. Todos dão lances, com mínimo de metade do preço. Quem der o maior lance paga ao banco e leva o contrato e a renda. A obra continua defendendo o seu estado.</li>
+      </ul>
+    </section>
+
+    <section class="caixa">
+      <h2>🎭 Papéis</h2>
+      <table class="tabela" id="papeis"></table>
+    </section>
+
+    <section class="caixa">
+      <h2>🏁 Fim de jogo</h2>
+      <ul>
+        <li><b>Vitória:</b> cumpriu o objetivo secreto? Mostre a carta e vença na hora.</li>
+        <li><b>Derrota coletiva:</b> se o termômetro chegar a <b>10</b>, o país polarizou e <b>todo mundo perde</b>.</li>
+        <li><b>Fim das rodadas:</b> depois de 15 rodadas, vence quem tiver mais estados. O desempate é por dinheiro.</li>
+      </ul>
+      <p>No final, conte quantas fakes a mesa acreditou. Essa é a conversa que o jogo quer provocar.</p>
+    </section>
+
+    <section class="caixa">
+      <h2>🧭 Por que é assim (para a reunião)</h2>
+      <ul>
+        <li><b>O algoritmo é a regra:</b> o jogo só conta votos, nunca checa a verdade. Isso simula feeds que premiam engajamento.</li>
+        <li><b>Debate no lugar de dados:</b> o território muda por persuasão, como nas bolhas, e não por sorte.</li>
+        <li><b>Fatos absurdos e fakes plausíveis misturados:</b> a pesquisa mostrou que as pessoas confiam em quem "explica bem". O jogo deixa essa armadilha visível.</li>
+        <li><b>Sem lado político:</b> as notícias são fatos históricos e boatos virais não partidários, todos com fonte. A persona não tem lado, então o jogo também não tem.</li>
+        <li><b>Derrota coletiva:</b> a polarização é um problema de todos, não de quem "perdeu o debate".</li>
+      </ul>
+    </section>
+  </main>
+  <p class="rodape">Protótipo do Grupo 1 · Projeto Zé Bolhinha · Mapa: @svg-maps/brazil (CC BY 4.0).</p>
+  <script src="js/data.js"></script>
+  <script src="js/art.js"></script>
+  <script>
+    document.getElementById("logo").innerHTML = ZB_ART.caramelo;
+    document.getElementById("papeis").innerHTML = ZB_DATA.PAPEIS.map(function (p) {
+      return "<tr><td style='white-space:nowrap'>" + ZB_ART.ICONES_PAPEL[p.id] + " <b>" + p.nome + "</b></td><td>" + p.poder + "</td></tr>";
+    }).join("");
+  </script>
+</body>
+</html>
