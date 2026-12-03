@@ -13,6 +13,7 @@ if (!noticias) {
   impactos = [{ id: "i1", titulo: "t", efeito: { tipo: "pagar_uf", uf: "RJ", valor: 300 } }, { id: "i2", titulo: "t", efeito: { tipo: "termometro", delta: 1 } }, { id: "i3", titulo: "t", efeito: { tipo: "receber_regiao", regiao: "Sul", valor: 100 } }];
 }
 const fins = { objetivo: 0, termometro: 0, rodadas: 0 }, objVenc = {}, acoes = {};
+const partidasPorN = {}, polarizacaoPorN = {};
 let turnos = 0;
 for (let s = 0; s < N; s++) {
   const n = 3 + (s % 4);
@@ -42,10 +43,18 @@ for (let s = 0; s < N; s++) {
     turnos++;
   }
   fins[g.fim.tipo]++;
+  partidasPorN[n] = (partidasPorN[n] || 0) + 1;
+  if (g.fim.tipo === "termometro") polarizacaoPorN[n] = (polarizacaoPorN[n] || 0) + 1;
   if (g.fim.vencedor != null) { const o = g.jogadores[g.fim.vencedor].objetivo; if (g.fim.tipo === "objetivo") objVenc[o] = (objVenc[o] || 0) + 1; }
 }
 console.log("partidas:", N, "| turnos médios:", (turnos / N).toFixed(1));
 console.log("fins:", fins);
 console.log("vitórias por objetivo:", objVenc);
 console.log("ações:", acoes);
+const pct = (a, b) => (100 * a / b).toFixed(1) + "%";
+console.log("fim por Polarização, total:", fins.termometro + "/" + N, "(" + pct(fins.termometro, N) + ")");
+for (const n in partidasPorN) {
+  const p = polarizacaoPorN[n] || 0;
+  console.log("fim por Polarização, " + n + " jogadores:", p + "/" + partidasPorN[n], "(" + pct(p, partidasPorN[n]) + ")");
+}
 for (const k in fins) if (!fins[k]) { console.error("FALHA: fim '" + k + "' nunca aconteceu"); process.exitCode = 1; }
