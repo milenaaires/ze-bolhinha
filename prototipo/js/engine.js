@@ -173,8 +173,11 @@
 
     if (fake) {
       if (impulsionou) {
-        g.termometro++; res.termometro = 1; g.stats.fakesAcreditadas++;
-        registrar(g, "Era FAKE e colou. O termômetro de polarização subiu para " + g.termometro + ".");
+        var antes = g.termometro;
+        g.termometro = Math.min(R.termometroMax, antes + (unanime ? 2 : 1));
+        res.termometro = g.termometro - antes; g.stats.fakesAcreditadas++;
+        registrar(g, "Era FAKE e colou" + (unanime ? ", e todos acreditaram" : "") + ". O termômetro de polarização subiu " +
+          res.termometro + " (agora " + g.termometro + "/" + R.termometroMax + ").");
       } else {
         g.stats.fakesDesmentidas++;
         var m = pagar(g, ap, R.multaFakeDesmentida);
