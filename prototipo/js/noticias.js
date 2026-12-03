@@ -43,4 +43,14 @@
     { id: "I07", titulo: "Brasil manda navios de guerra contra a França por causa de LAGOSTAS", explicacao: "Na Guerra da Lagosta (1961–1963), Brasil e França disputaram a pesca no litoral nordestino. A França dizia que a lagosta 'nada'; o Brasil, que ela 'anda' na plataforma continental.", ano: 1963, fonte_nome: "Correio Braziliense", fonte_url: "https://www.correiobraziliense.com.br/cbradar/guerra-da-lagosta-brasil-franca-1963/", efeito: { tipo: "receber_uf", uf: "PE", valor: 200 }, efeitoTexto: "Pesca protegida: quem domina PE recebe R$ 200." },
     { id: "I08", titulo: "Cidade aprova lei e reserva área oficial para pouso de discos voadores", explicacao: "Barra do Garças (MT) criou o 'discoporto' por lei municipal em 1995, na Serra do Roncador. O local virou atração turística.", ano: 1995, fonte_nome: "AutoPapo (UOL)", fonte_url: "https://autopapo.com.br/curta/aeroporto-disco-voador-brasil/", efeito: { tipo: "receber_regiao", regiao: "Centro-Oeste", valor: 100 }, efeitoTexto: "Turismo ufológico: cada jogador recebe R$ 100 por estado no Centro-Oeste." }
   ];
+  /* Cartas de escândalo: aparecem misturadas às notícias. Quem compra guarda na mão.
+     Ideologias fictícias e abstratas (Triângulo, Círculo, Quadrado): nada partidário. */
+  root.ZB_BLINDAGENS = [
+    { id: "B01", tipo: "BLINDAGEM", titulo: "Supremacia do Triângulo", ideologia: "Triângulo", simbolo: "▲",
+      texto: "O estado onde esta carta for ativada não poderá ser conquistado por outro jogador, pois sua população apresenta um alinhamento extremamente forte à ideologia do Triângulo." },
+    { id: "B02", tipo: "BLINDAGEM", titulo: "Supremacia do Círculo", ideologia: "Círculo", simbolo: "●",
+      texto: "O estado onde esta carta for ativada não poderá ser conquistado por outro jogador, pois sua população fechou-se em torno da ideologia do Círculo e não ouve mais ninguém." },
+    { id: "B03", tipo: "BLINDAGEM", titulo: "Supremacia do Quadrado", ideologia: "Quadrado", simbolo: "■",
+      texto: "O estado onde esta carta for ativada não poderá ser conquistado por outro jogador, pois sua população se encaixotou na ideologia do Quadrado e rejeita qualquer outra influência." }
+  ];
 })(typeof window !== "undefined" ? window : globalThis);

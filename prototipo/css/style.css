@@ -79,6 +79,7 @@ button { font: inherit; }
 .btn.amarelo { background: var(--amarelo); }
 .btn.azul { background: var(--azul); color: #fff; }
 .btn.rosa { background: var(--rosa); color: #fff; }
+.btn.roxo { background: #5a2a82; color: #fff; }
 .btn.fake { background: var(--fake); color: #fff; }
 .btn.grande { font-size: 20px; padding: 14px 22px; font-family: var(--display); font-weight: 400; }
 .btn.bloco { width: 100%; }
@@ -163,6 +164,11 @@ button { font: inherit; }
 .carta.papel .cab { background: var(--rosa); }
 .carta.objetivo .cab { background: var(--tinta); }
 .carta.obra .cab { background: var(--caramelo); }
+.carta.blindagem .cab { background: #5a2a82; }
+.carta.blindagem .corpo { text-align: center; align-items: center; background: repeating-linear-gradient(45deg, #fff 0 10px, #f4eefa 10px 20px); }
+.carta.blindagem .simbolo { font-size: 46px; line-height: 1; color: #5a2a82; }
+.carta.blindagem .efeito { background: var(--amarelo); border: 2px solid var(--borda); border-radius: 10px; padding: 6px 10px; font-weight: 900; font-size: 14px; }
+.mapa .selo .blind-ic { font-size: 12px; }
 
 .zap { background: var(--zap); border-radius: 4px 12px 12px 12px; padding: 10px 12px; box-shadow: 0 1px 1px rgba(0,0,0,.15); position: relative; }
 .zap .encaminhada { font-size: 11px; font-style: italic; color: #667; display: flex; gap: 4px; align-items: center; margin-bottom: 4px; }

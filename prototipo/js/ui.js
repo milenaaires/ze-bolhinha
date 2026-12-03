@@ -19,7 +19,8 @@
     fatoColou: ["Fato verdadeiro e impulsionado. Ponto para a realidade!"],
     termoAlto: ["Ih… o termômetro está fervendo. Cuidado, todo mundo pode perder!"],
     impacto: ["Isso aconteceu de verdade, acredita?", "A história do Brasil é mais doida que fake news."],
-    obra: ["Obra pública! Será que fica pronta antes da próxima eleição?"]
+    obra: ["Obra pública! Será que fica pronta antes da próxima eleição?"],
+    blindagem: ["Estado blindado! Ali ninguém mais escuta o outro lado…", "Bolha fechada: protege o seu, mas esquenta o país inteiro."]
   };
   function falar(chave) {
     var arr = FALAS[chave] || [chave];
@@ -99,7 +100,8 @@
       s.setAttribute("data-uf", uf);
       s.innerHTML = '<circle cx="' + cx + '" cy="' + cy + '" r="10" fill="#fff"/>' +
         '<text x="' + cx + '" y="' + cy + '">' + uf + "</text>" +
-        '<text class="obra-ic" x="' + (cx + 13) + '" y="' + (cy - 11) + '"></text>';
+        '<text class="obra-ic" x="' + (cx + 13) + '" y="' + (cy - 11) + '"></text>' +
+        '<text class="blind-ic" x="' + (cx - 13) + '" y="' + (cy - 11) + '"></text>';
       s.addEventListener("click", function () { cliqueUF(uf); });
       gSelos.appendChild(s);
     });
@@ -121,10 +123,11 @@
       selo.querySelector("text").setAttribute("fill", d === null ? "#22180f" : "#fff");
       var ob = g.obras[uf];
       selo.querySelector(".obra-ic").textContent = ob ? E.obra(ob.id).icone : "";
+      selo.querySelector(".blind-ic").textContent = g.blindados[uf] ? "🛡️" : "";
     });
     $("legenda").innerHTML = g.jogadores.map(function (j) {
       return '<span><i style="background:' + j.cor + '"></i>' + esc(j.nome) + " (" + E.estadosDe(g, j.idx).length + ")</span>";
-    }).join("") + '<span><i style="background:#e8e1cf"></i>Neutro</span><span>🏗️ = obra pública</span>';
+    }).join("") + '<span><i style="background:#e8e1cf"></i>Neutro</span><span>🏗️ = obra pública</span><span>🛡️ = blindado</span>';
   }
   function cliqueUF(uf) {
     if (!escolhaAlvo || escolhaAlvo.alvos.indexOf(uf) < 0) return;
@@ -151,7 +154,8 @@
         '<div><div class="nome">' + esc(j.nome) + (j.bot ? '<span class="tag bot">bot</span>' : "") +
         (j.idx === g.vez && !g.fim ? '<span class="tag">vez</span>' : "") + "</div>" +
         '<div class="meta">' + A.ICONES_PAPEL[p.id] + " " + p.nome + " · " + E.estadosDe(g, j.idx).length + " estados · " +
-        E.contratosDe(g, j.idx) + " obras</div></div>" +
+        E.contratosDe(g, j.idx) + " obras" +
+        (j.blindagens.length ? ' · <span title="Cartas de blindagem na mão">🛡️ ' + j.blindagens.length + "</span>" : "") + "</div></div>" +
         '<div class="grana" title="Dinheiro">' + brl(j.dinheiro) + "</div></div>";
     }).join("");
 
@@ -169,7 +173,12 @@
     var html = '<h2>Vez de ' + nomeCor(j) + "</h2>" +
       '<p class="dica">Recebeu ' + brl(g.rendaDoTurno) + " de renda. Escolha <b>uma</b> ação:</p>" +
       '<div class="acoes">' +
-      '<button class="btn verde bloco" data-a="noticia">📰 Apresentar notícia <small>— convença a mesa e conquiste um estado</small></button>';
+      '<button class="btn verde bloco" data-a="noticia"' + (E.alvosValidos(g, g.vez).length ? "" : " disabled") +
+      '>📰 Apresentar notícia <small>— convença a mesa e conquiste um estado</small></button>';
+    if (E.podeBlindar(g, g.vez)) {
+      html += '<button class="btn roxo bloco" data-a="blindagem">🛡️ Usar blindagem <small>— um estado seu fica imune · polarização +' +
+        R.blindagemTermometro + "</small></button>";
+    }
     if (E.podeReencaminhar(g, g.vez)) {
       html += '<button class="btn rosa bloco" data-a="reencaminhar">🔁 Reencaminhar fake desmentida <small>(' + g.fakesDesmentidas.length + " no lixo)</small></button>";
     }
@@ -201,6 +210,7 @@
       var fez = true;
       if (acao === "noticia" || acao === "reencaminhar") fez = await fluxoNoticia(acao === "reencaminhar");
       else if (acao === "impacto") await fluxoImpacto();
+      else if (acao === "blindagem") fez = await fluxoBlindagem();
       else if (acao === "obra") fez = await fluxoObra(obraId);
       else if (acao === "licitacao") await fluxoLicitacao(obraId);
       ocupado = false;
@@ -225,12 +235,13 @@
   }
 
   /* ---------- Fluxos ---------- */
-  function escolherAlvoHumano() {
+  function escolherAlvoHumano(alvos, titulo, dica) {
     return new Promise(function (resolver) {
-      var alvos = E.alvosValidos(g, g.vez);
+      alvos = alvos || E.alvosValidos(g, g.vez);
       escolhaAlvo = { alvos: alvos, resolver: resolver };
       atualizarMapa();
-      painel('<h2>🎯 Escolha o estado-alvo</h2><p class="dica">Clique num estado piscando no mapa (vizinho de um dos seus) ou escolha na lista:</p>' +
+      painel("<h2>" + (titulo || "🎯 Escolha o estado-alvo") + '</h2><p class="dica">' +
+        (dica || "Clique num estado piscando no mapa (vizinho de um dos seus) ou escolha na lista:") + "</p>" +
         '<div class="acoes" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))">' +
         alvos.map(function (uf) {
           var d = g.dono[uf];
@@ -250,9 +261,12 @@
     if (!alvo) return false;
     painel("<h2>🗣️ " + nomeCor(j) + " quer " + alvo + '</h2><p class="dica">Notícia na mesa: debate e votação em andamento…</p>');
     var carta = reencaminhar ? E.pegarFakeDesmentida(g) : E.comprarNoticia(g);
+    var escandalos = reencaminhar ? [] : g.blindagensCompradas.slice();
+    if (escandalos.length) render();
 
     if (!j.bot) {
       await passarPara(j, "Só quem apresenta pode ver se a notícia é FATO ou FAKE.");
+      if (escandalos.length) await avisoEscandalo(j, escandalos);
       await modal({
         titulo: "🤫 Só você vê isto",
         html: '<p class="dica">Esta é a notícia que você vai defender para conquistar <b>' + esc(D.ESTADOS[alvo].nome) +
@@ -262,6 +276,7 @@
         botoes: [{ txt: "Esconder e começar o debate", cls: "verde" }]
       });
     } else {
+      if (escandalos.length) await avisoEscandalo(j, escandalos);
       falar(j.nome + " (bot) quer " + alvo + ". Leiam a manchete em voz alta e decidam!");
     }
 
@@ -386,6 +401,50 @@
     });
   }
 
+  function avisoEscandalo(j, cartas) {
+    return modal({
+      titulo: "🛡️ Escândalo no feed!",
+      html: '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">' +
+        cartas.map(RD.blindagem).join("") + "</div>" +
+        '<p class="centro">' + nomeCor(j) + " guardou " + (cartas.length > 1 ? "as cartas" : "a carta") + " na mão" +
+        (j.bot ? "." : " e compra outra notícia. Num turno futuro, use-a para blindar um estado seu.") + "</p>",
+      botoes: [{ txt: j.bot ? "Continuar" : "Guardar e ver a notícia", cls: "verde" }]
+    });
+  }
+
+  async function fluxoBlindagem(botUf) {
+    var j = atual(), carta = j.blindagens[0];
+    var uf = botUf;
+    if (!j.bot) {
+      uf = await escolherAlvoHumano(E.estadosBlindaveis(g, g.vez), "🛡️ Qual estado blindar?",
+        "Clique num estado seu piscando no mapa ou escolha na lista. A blindagem é para sempre:");
+      atualizarMapa();
+      if (!uf) return false;
+      var depois = g.termometro + R.blindagemTermometro;
+      var ok = await modal({
+        titulo: "🛡️ Blindar " + esc(D.ESTADOS[uf].nome) + "?",
+        html: '<div style="max-width:300px;margin:0 auto">' + RD.blindagem(carta) + "</div>" +
+          '<p class="centro">' + uf + " nunca mais poderá ser conquistado. O termômetro de polarização vai de <b>" +
+          g.termometro + "</b> para <b>" + depois + "/" + R.termometroMax + "</b>.</p>" +
+          (depois >= R.termometroMax ? '<p class="centro" style="color:var(--fake);font-weight:900">⚠️ Isso estoura o termômetro: todo mundo perde!</p>' : ""),
+        botoes: [{ txt: "Cancelar", valor: false }, { txt: "Blindar", cls: "verde", valor: true }]
+      });
+      if (!ok) return false;
+    }
+    E.usarBlindagem(g, uf);
+    render();
+    falar("blindagem");
+    if (j.bot) {
+      await modal({
+        titulo: "🛡️ " + esc(j.nome) + " blindou " + esc(D.ESTADOS[uf].nome),
+        html: '<div style="max-width:300px;margin:0 auto">' + RD.blindagem(carta) + "</div>" +
+          '<p class="centro">' + uf + " ficou imune. Polarização: <b>" + g.termometro + "/" + R.termometroMax + "</b>.</p>",
+        botoes: [{ txt: "Continuar", cls: "verde" }]
+      });
+    }
+    return true;
+  }
+
   async function fluxoObra(obraId, bot) {
     var o = E.obra(obraId), preco = E.precoObra(g, g.vez, o);
     if (!bot) {
@@ -457,6 +516,7 @@
     var a = B.escolherAcao(g, g.vez);
     if (a.acao === "noticia" || a.acao === "reencaminhar") await fluxoNoticia(a.acao === "reencaminhar", B.escolherAlvo(g, g.vez));
     else if (a.acao === "impacto") await fluxoImpacto();
+    else if (a.acao === "blindagem") await fluxoBlindagem(a.uf);
     else if (a.acao === "obra") await fluxoObra(a.obra, true);
     else if (a.acao === "licitacao") await fluxoLicitacao(a.obra);
     await fimDaAcao();
@@ -498,6 +558,7 @@
         "<div><b>" + s.fakesAcreditadas + "</b>fakes acreditadas" + (totalFakes ? " de " + totalFakes : "") + "</div>" +
         "<div><b>" + s.fakesDesmentidas + "</b>fakes desmentidas</div>" +
         "<div><b>" + s.fatosDuvidados + "</b>votos duvidando de FATO</div>" +
+        "<div><b>" + s.blindagens + "</b>estados blindados</div>" +
         "<div><b>" + g.termometro + "/" + R.termometroMax + "</b>polarização final</div></div>" +
         '<p class="dica">O algoritmo do jogo só olhava a votação: quem convencia mais, conquistava, fosse verdade ou não. É assim que bolhas e fake news se alimentam.</p>' +
         "<h3 style='font-family:var(--display);font-weight:400;margin:10px 0 4px'>🗞️ Tudo o que circulou</h3>" +
@@ -588,7 +649,7 @@
     $("logoTopo").innerHTML = A.caramelo;
     $("logoNarrador").innerHTML = A.caramelo;
     var assentos = await setup();
-    g = E.novoJogo({ jogadores: assentos, noticias: window.ZB_NOTICIAS, impactos: window.ZB_IMPACTOS });
+    g = E.novoJogo({ jogadores: assentos, noticias: window.ZB_NOTICIAS, impactos: window.ZB_IMPACTOS, blindagens: window.ZB_BLINDAGENS });
     montarMapa();
     render();
     await revelarPapeis();
