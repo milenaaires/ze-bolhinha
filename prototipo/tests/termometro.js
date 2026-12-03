@@ -31,13 +31,13 @@ function jogar(m, carta, lista) {
 const casos = [];
 const caso = (nome, fn) => casos.push([nome, fn]);
 
-caso("AE1: 3 jogadores, 2 votantes acreditam: +2", () => {
+caso("3 jogadores, 2 votantes acreditam: +2", () => {
   const m = mesa(3), res = jogar(m, FAKE, [true, true]);
   assert.strictEqual(m.g.termometro, 2);
   assert.strictEqual(res.termometro, 2);
 });
 
-caso("AE2: 4 jogadores, 2 acreditam e 1 duvida: +1", () => {
+caso("4 jogadores, 2 acreditam e 1 duvida: +1", () => {
   const m = mesa(4), res = jogar(m, FAKE, [true, true, false]);
   assert.strictEqual(res.impulsionou, true);
   assert.strictEqual(res.unanime, false);
@@ -45,7 +45,7 @@ caso("AE2: 4 jogadores, 2 acreditam e 1 duvida: +1", () => {
   assert.strictEqual(res.termometro, 1);
 });
 
-caso("AE3: Influencer com 1 acredito e 1 duvido: impulsiona, mas só +1", () => {
+caso("Influencer com 1 acredito e 1 duvido: impulsiona, mas só +1", () => {
   const m = mesa(3, "influencer"), res = jogar(m, FAKE, [true, false]);
   assert.strictEqual(res.impulsionou, true);
   assert.strictEqual(res.unanime, false);
@@ -53,7 +53,7 @@ caso("AE3: Influencer com 1 acredito e 1 duvido: impulsiona, mas só +1", () => 
   assert.strictEqual(res.termometro, 1);
 });
 
-caso("AE4: termômetro em 9 e todos acreditam: fica em 10 e a partida termina por Polarização", () => {
+caso("termômetro em 9 e todos acreditam: fica em 10 e a partida termina por Polarização", () => {
   const m = mesa(3, null, 9), res = jogar(m, FAKE, [true, true]);
   assert.strictEqual(m.g.termometro, 10);
   assert.strictEqual(res.termometro, 1);
@@ -61,14 +61,14 @@ caso("AE4: termômetro em 9 e todos acreditam: fica em 10 e a partida termina po
   assert.strictEqual(m.g.fim && m.g.fim.tipo, "termometro");
 });
 
-caso("AE5: empate não mexe no termômetro", () => {
+caso("empate não mexe no termômetro", () => {
   const m = mesa(3, null, 4), res = jogar(m, FAKE, [true, false]);
   assert.strictEqual(res.impulsionou, false);
   assert.strictEqual(m.g.termometro, 4);
   assert.strictEqual(res.termometro, 0);
 });
 
-caso("AE5: fake derrotada não mexe no termômetro", () => {
+caso("fake derrotada não mexe no termômetro", () => {
   const m = mesa(3, null, 4), res = jogar(m, FAKE, [false, false]);
   assert.strictEqual(res.impulsionou, false);
   assert.strictEqual(m.g.termometro, 4);
