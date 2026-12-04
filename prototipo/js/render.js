@@ -12,11 +12,11 @@
   function noticiaFrente(c, opts) {
     opts = opts || {};
     return '<div class="carta noticia">' +
-      '<div class="cab"><span>📰 NOTÍCIA</span><span>' + (c.reencaminhada ? "🔁 REENCAMINHADA" : "FATO OU FAKE?") + '</span></div>' +
+      '<div class="cab"><span>NOTÍCIA</span><span>' + (c.reencaminhada ? "COMPARTILHADA" : "FATO OU FAKE?") + '</span></div>' +
       '<div class="corpo">' +
-      '<div class="zap"><div class="encaminhada">↪︎ Encaminhada com frequência</div>' +
+      '<div class="zap"><div class="encaminhada">COMPARTILHADA COM FREQUÊNCIA</div>' +
       '<div class="manchete">' + esc(c.manchete) + '</div><div class="hora">' + (c.ano ? esc(c.ano) + " · " : "") + '✓✓</div></div>' +
-      (opts.alvo ? '<div class="alvo-txt">🎯 Alvo: ' + esc(D.ESTADOS[opts.alvo].nome) + " (" + opts.alvo + ")</div>" : "") +
+      (opts.alvo ? '<div class="alvo-txt">Estado em disputa: ' + esc(D.ESTADOS[opts.alvo].nome) + " (" + opts.alvo + ")</div>" : "") +
       '</div></div>';
   }
 
@@ -35,7 +35,7 @@
 
   function noticiaVerso(c) {
     return '<div class="carta noticia verso">' +
-      '<div class="cab"><span>🔎 CHECAGEM</span><span>' + (c.ano ? esc(c.ano) : "") + '</span></div>' +
+      '<div class="cab"><span>CHECAGEM</span><span>' + (c.ano ? esc(c.ano) : "") + '</span></div>' +
       '<div class="corpo">' +
       '<div><span class="carimbo ' + c.tipo + '">' + c.tipo + '</span></div>' +
       '<div class="explica">' + esc(c.explicacao) + '</div>' +
@@ -47,7 +47,7 @@
 
   function impacto(c) {
     return '<div class="carta impacto">' +
-      '<div class="cab"><span>⚡ IMPACTO</span><span>' + (c.ano ? esc(c.ano) : "") + '</span></div>' +
+      '<div class="cab"><span>IMPACTO</span><span>' + (c.ano ? esc(c.ano) : "") + '</span></div>' +
       '<div class="corpo">' +
       '<div style="font-weight:900;font-size:18px;line-height:1.2">' + esc(c.titulo) + '</div>' +
       '<div style="font-size:14px">' + esc(c.explicacao) + '</div>' +
@@ -61,19 +61,19 @@
   /* Carta de escândalo (blindagem). Vai misturada ao baralho de notícias. */
   function blindagem(c) {
     return '<div class="carta blindagem">' +
-      '<div class="cab"><span>🛡️ ESCÂNDALO</span><span>BLINDAGEM</span></div>' +
+      '<div class="cab"><span>ESCÂNDALO</span><span>BLINDAGEM</span></div>' +
       '<div class="corpo">' +
       '<div class="simbolo">' + esc(c.simbolo) + '</div>' +
       '<div style="font-weight:900;font-size:18px;line-height:1.2">' + esc(c.titulo) + '</div>' +
       '<div style="font-size:13px">' + esc(c.texto) + '</div>' +
-      '<div class="efeito">🌡️ Ao usar: polarização +' + D.REGRAS.blindagemTermometro + '</div>' +
+      '<div class="efeito">Ao usar: polarização +' + D.REGRAS.blindagemTermometro + '</div>' +
       '</div></div>';
   }
   function blindagemVerso(c) {
     return '<div class="carta blindagem verso">' +
-      '<div class="cab"><span>🛡️ ESCÂNDALO</span><span>guarde na mão</span></div>' +
+      '<div class="cab"><span>ESCÂNDALO</span><span>GUARDE NA MÃO</span></div>' +
       '<div class="corpo">' +
-      '<div class="simbolo">🛡️</div>' +
+      '<div class="simbolo">BLINDAGEM</div>' +
       '<div style="font-size:13px;text-align:left">' +
       '<b>Tirou esta carta?</b> Guarde na mão e compre outra notícia.<br>' +
       '<b>Num turno seu,</b> use-a como ação: escolha um estado seu. Ele fica blindado até o fim do jogo, ' +
@@ -84,7 +84,7 @@
 
   function papel(p) {
     return '<div class="carta papel">' +
-      '<div class="cab"><span>🎭 PAPEL</span><span>público</span></div>' +
+      '<div class="cab"><span>PAPEL</span><span>PÚBLICO</span></div>' +
       '<div class="corpo" style="align-items:center;text-align:center">' +
       '<div style="font-size:40px;line-height:1">' + A.ICONES_PAPEL[p.id].replace("ic-oculos", "ic-oculos grande") + '</div>' +
       '<div style="font-family:var(--display);font-size:22px">' + esc(p.nome) + '</div>' +
@@ -94,9 +94,9 @@
 
   function objetivo(o) {
     return '<div class="carta objetivo">' +
-      '<div class="cab"><span>🤫 OBJETIVO SECRETO</span><span>não mostre!</span></div>' +
+      '<div class="cab"><span>OBJETIVO SECRETO</span><span>NÃO MOSTRE</span></div>' +
       '<div class="corpo" style="align-items:center;justify-content:center;text-align:center">' +
-      '<div style="font-size:34px">🎯</div>' +
+      '<div style="font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--tinta-suave)">Condição de vitória</div>' +
       '<div style="font-weight:900;font-size:19px;line-height:1.25">' + esc(o.texto) + '</div>' +
       '<div style="font-size:12px;color:var(--tinta-suave)">Cumpriu? Mostre a carta e vença a partida.</div>' +
       '</div></div>';
@@ -104,9 +104,9 @@
 
   function obra(o) {
     return '<div class="carta obra">' +
-      '<div class="cab"><span>🏗️ OBRA PÚBLICA</span><span>' + o.uf + '</span></div>' +
+      '<div class="cab"><span>OBRA PÚBLICA</span><span>' + o.uf + '</span></div>' +
       '<div class="corpo" style="text-align:center;align-items:center">' +
-      '<div style="font-size:38px;line-height:1">' + o.icone + '</div>' +
+      '<div class="obra-selo">CONTRATO</div>' +
       '<div style="font-weight:900;font-size:17px;line-height:1.2">' + esc(o.nome) + '</div>' +
       '<div style="font-size:13px">' + esc(D.ESTADOS[o.uf].nome) + '</div>' +
       '<div style="font-family:var(--display);font-size:20px">' + brl(o.preco) + '</div>' +

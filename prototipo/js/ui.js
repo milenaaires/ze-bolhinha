@@ -7,6 +7,9 @@
 
   function $(id) { return document.getElementById(id); }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function semEmoji(text) {
+    return String(text == null ? "" : text).replace(/\p{Extended_Pictographic}\uFE0F?/gu, "").replace(/[\uFE0F\u200D]/g, "").replace(/\s{2,}/g, " ");
+  }
   function humanos() { return g.jogadores.filter(function (j) { return !j.bot; }); }
   function atual() { return g.jogadores[g.vez]; }
   function nomeCor(j) { return '<b style="color:' + j.cor + ';text-shadow:0 0 1px #000">' + esc(j.nome) + "</b>"; }
@@ -34,14 +37,14 @@
       var fundo = document.createElement("div");
       fundo.className = "modal-fundo";
       fundo.innerHTML = '<div class="modal" role="dialog" aria-modal="true">' +
-        (opts.titulo ? "<h2>" + opts.titulo + "</h2>" : "") + '<div class="conteudo">' + (opts.html || "") + "</div>" +
+        (opts.titulo ? "<h2>" + semEmoji(opts.titulo) + "</h2>" : "") + '<div class="conteudo">' + semEmoji(opts.html || "") + "</div>" +
         '<div class="botoes"></div></div>';
       var caixaBotoes = fundo.querySelector(".botoes");
       function fechar(v) { fundo.remove(); resolver(v); }
       (opts.botoes || []).forEach(function (b) {
         var el = document.createElement("button");
         el.className = "btn " + (b.cls || "");
-        el.innerHTML = b.txt;
+        el.innerHTML = semEmoji(b.txt);
         if (b.disabled) el.disabled = true;
         el.onclick = function () { fechar(b.valor); };
         caixaBotoes.appendChild(el);
@@ -56,7 +59,7 @@
   function passarPara(j, motivo) {
     if (humanos().length < 2 || j.bot) return Promise.resolve();
     return modal({
-      titulo: "📲 Passe o aparelho",
+      titulo: "Passe o aparelho",
       html: '<p class="centro" style="font-size:20px">Entregue para ' + nomeCor(j) + ".</p>" +
         '<p class="centro dica">' + (motivo || "Os outros, nada de espiar!") + "</p>",
       botoes: [{ txt: "Sou " + esc(j.nome) + ", pode mostrar", cls: "verde grande" }]
@@ -74,7 +77,7 @@
     svg.setAttribute("role", "img");
     svg.setAttribute("aria-label", "Mapa do Brasil com os estados de cada jogador");
     svg.innerHTML = '<defs><pattern id="padraoNeutro" width="8" height="8" patternUnits="userSpaceOnUse">' +
-      '<rect width="8" height="8" fill="#e8e1cf"/><circle cx="4" cy="4" r="1.3" fill="#c8bb9c"/></pattern></defs>';
+      '<rect width="8" height="8" fill="#d7d5cb"/></pattern></defs>';
     var gPaths = document.createElementNS(ns, "g"), gSelos = document.createElementNS(ns, "g");
     svg.appendChild(gPaths); svg.appendChild(gSelos);
     Object.keys(M.paths).forEach(function (uf) {
@@ -119,15 +122,15 @@
       var alvo = !!(escolhaAlvo && escolhaAlvo.alvos.indexOf(uf) >= 0);
       p.classList.toggle("alvo", alvo);
       selo.classList.toggle("alvo", alvo);
-      selo.querySelector("circle").setAttribute("fill", d === null ? "#fff" : g.jogadores[d].cor);
-      selo.querySelector("text").setAttribute("fill", d === null ? "#22180f" : "#fff");
+      selo.querySelector("circle").setAttribute("fill", d === null ? "#faf8f2" : g.jogadores[d].cor);
+      selo.querySelector("text").setAttribute("fill", d === null ? "#252b27" : "#fff");
       var ob = g.obras[uf];
-      selo.querySelector(".obra-ic").textContent = ob ? E.obra(ob.id).icone : "";
-      selo.querySelector(".blind-ic").textContent = g.blindados[uf] ? "🛡️" : "";
+      selo.querySelector(".obra-ic").textContent = ob ? "O" : "";
+      selo.querySelector(".blind-ic").textContent = g.blindados[uf] ? "B" : "";
     });
     $("legenda").innerHTML = g.jogadores.map(function (j) {
       return '<span><i style="background:' + j.cor + '"></i>' + esc(j.nome) + " (" + E.estadosDe(g, j.idx).length + ")</span>";
-    }).join("") + '<span><i style="background:#e8e1cf"></i>Neutro</span><span>🏗️ = obra pública</span><span>🛡️ = blindado</span>';
+    }).join("") + '<span><i style="background:#d7d5cb"></i>Neutro</span><span>O · obra pública</span><span>B · blindado</span>';
   }
   function cliqueUF(uf) {
     if (!escolhaAlvo || escolhaAlvo.alvos.indexOf(uf) < 0) return;
@@ -139,7 +142,7 @@
   /* ---------- Painéis ---------- */
   function render() {
     $("rodada").textContent = "Rodada " + g.rodada + "/" + R.rodadasMax;
-    var cores = ["#7fd18b", "#a6d96a", "#d9ef8b", "#fee08b", "#fdae61", "#f88d52", "#f46d43", "#e34a33", "#d73027", "#a50026"];
+      var cores = ["#78977e", "#78977e", "#78977e", "#a7833e", "#a7833e", "#a7833e", "#a85e49", "#a85e49", "#a3483e", "#a3483e"];
     var barra = "";
     for (var i = 0; i < R.termometroMax; i++) {
       barra += '<i class="' + (i < g.termometro ? "on" : "") + '" style="' + (i < g.termometro ? "background:" + cores[i] : "") + '"></i>';
@@ -155,17 +158,17 @@
         (j.idx === g.vez && !g.fim ? '<span class="tag">vez</span>' : "") + "</div>" +
         '<div class="meta">' + A.ICONES_PAPEL[p.id] + " " + p.nome + " · " + E.estadosDe(g, j.idx).length + " estados · " +
         E.contratosDe(g, j.idx) + " obras" +
-        (j.blindagens.length ? ' · <span title="Cartas de blindagem na mão">🛡️ ' + j.blindagens.length + "</span>" : "") + "</div></div>" +
+        (j.blindagens.length ? ' · <span title="Cartas de blindagem na mão">Blindagens: ' + j.blindagens.length + "</span>" : "") + "</div></div>" +
         '<div class="grana" title="Dinheiro">' + brl(j.dinheiro) + "</div></div>";
     }).join("");
 
     $("log").innerHTML = g.log.slice(-40).reverse().map(function (l) {
-      return "<li><small>R" + l.rodada + "</small> " + esc(l.texto) + "</li>";
+      return "<li><small>R" + l.rodada + "</small> " + esc(semEmoji(l.texto)) + "</li>";
     }).join("");
     atualizarMapa();
   }
 
-  function painel(html) { $("painelAcoes").innerHTML = html; }
+  function painel(html) { $("painelAcoes").innerHTML = semEmoji(html); }
 
   function painelHumano() {
     var j = atual();
@@ -174,27 +177,27 @@
       '<p class="dica">Recebeu ' + brl(g.rendaDoTurno) + " de renda. Escolha <b>uma</b> ação:</p>" +
       '<div class="acoes">' +
       '<button class="btn verde bloco" data-a="noticia"' + (E.alvosValidos(g, g.vez).length ? "" : " disabled") +
-      '>📰 Apresentar notícia <small>— convença a mesa e conquiste um estado</small></button>';
+      '>Apresentar notícia <small>— convença a mesa e conquiste um estado</small></button>';
     if (E.podeBlindar(g, g.vez)) {
-      html += '<button class="btn roxo bloco" data-a="blindagem">🛡️ Usar blindagem <small>— um estado seu fica imune · polarização +' +
+      html += '<button class="btn roxo bloco" data-a="blindagem">Usar blindagem <small>— um estado seu fica imune · polarização +' +
         R.blindagemTermometro + "</small></button>";
     }
     if (E.podeReencaminhar(g, g.vez)) {
-      html += '<button class="btn rosa bloco" data-a="reencaminhar">🔁 Reencaminhar fake desmentida <small>(' + g.fakesDesmentidas.length + " no lixo)</small></button>";
+      html += '<button class="btn rosa bloco" data-a="reencaminhar">Reencaminhar fake desmentida <small>(' + g.fakesDesmentidas.length + " no descarte)</small></button>";
     }
-    html += '<button class="btn azul bloco" data-a="impacto">⚡ Carta de impacto <small>— um fato absurdo mexe na economia</small></button>';
+    html += '<button class="btn azul bloco" data-a="impacto">Carta de impacto <small>— um fato absurdo mexe na economia</small></button>';
     if (obras.length) {
       obras.forEach(function (o) {
         var preco = E.precoObra(g, g.vez, o);
         html += '<button class="btn bloco" data-a="obra" data-o="' + o.id + '"' + (j.dinheiro < preco ? " disabled" : "") + ">" +
-          o.icone + " Construir " + esc(o.nome) + " (" + o.uf + ") <small>" + brl(preco) + "</small></button>" +
-          '<button class="btn amarelo bloco" data-a="licitacao" data-o="' + o.id + '">🔨 Abrir licitação de ' + esc(o.nome) +
+          "Construir " + esc(o.nome) + " (" + o.uf + ") <small>" + brl(preco) + "</small></button>" +
+          '<button class="btn amarelo bloco" data-a="licitacao" data-o="' + o.id + '">Abrir licitação de ' + esc(o.nome) +
           " <small>lance mín. " + brl(E.lanceMinimo(o)) + "</small></button>";
       });
     } else {
-      html += '<p class="dica">🏗️ Nenhuma obra disponível nos seus estados.</p>';
+      html += '<p class="dica">Nenhuma obra disponível nos seus estados.</p>';
     }
-    html += '<button class="btn bloco" data-a="objetivo">🤫 Ver meu objetivo secreto</button></div>';
+    html += '<button class="btn bloco" data-a="objetivo">Ver meu objetivo secreto</button></div>';
     painel(html);
     Array.prototype.forEach.call(document.querySelectorAll("#painelAcoes [data-a]"), function (b) {
       b.onclick = function () { executar(b.getAttribute("data-a"), b.getAttribute("data-o")); };
@@ -596,8 +599,8 @@
       return assentos.map(function (a, i) {
         return '<div class="assento"><span class="cor" style="background:' + D.CORES[i].hex + '"></span>' +
           '<input aria-label="Nome do jogador ' + (i + 1) + '" data-nome="' + i + '" value="' + esc(a.nome) + '">' +
-          '<select aria-label="Tipo do jogador ' + (i + 1) + '" data-bot="' + i + '"><option value="0"' + (a.bot ? "" : " selected") + '>🙋 Pessoa</option>' +
-          '<option value="1"' + (a.bot ? " selected" : "") + ">🤖 Bot</option></select>" +
+          '<select aria-label="Tipo do jogador ' + (i + 1) + '" data-bot="' + i + '"><option value="0"' + (a.bot ? "" : " selected") + '>Pessoa</option>' +
+          '<option value="1"' + (a.bot ? " selected" : "") + ">Bot</option></select>" +
           '<button class="btn" data-rem="' + i + '" title="Remover"' + (assentos.length <= 3 ? " disabled" : "") + ">✕</button></div>";
       }).join("");
     }
@@ -618,7 +621,7 @@
           Array.prototype.forEach.call(el.querySelectorAll("[data-bot]"), function (s) { assentos[+s.getAttribute("data-bot")].bot = s.value === "1"; });
         }
         function redesenhar() {
-          el.querySelector("#assentos").innerHTML = linhas();
+          el.querySelector("#assentos").innerHTML = semEmoji(linhas());
           el.querySelector("#addAssento").disabled = assentos.length >= 6;
           Array.prototype.forEach.call(el.querySelectorAll("[data-rem]"), function (b) {
             b.onclick = function () { ler(); assentos.splice(+b.getAttribute("data-rem"), 1); redesenhar(); };

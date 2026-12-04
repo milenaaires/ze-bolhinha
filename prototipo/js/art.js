@@ -1,27 +1,16 @@
 /* Zé Bolhinha — ilustrações em SVG (desenhadas para o protótipo, sem imagens de terceiros). */
 (function (root) {
-  // Zé Bolhinha: vira-lata caramelo dentro de uma bolha
+  // Marca vetorial original: o vira-lata caramelo em um selo editorial.
   var caramelo =
-    '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Zé Bolhinha, o vira-lata caramelo dentro de uma bolha">' +
-    '<defs><radialGradient id="zbBolha" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>' +
-    '<stop offset=".55" stop-color="#bfe7ff" stop-opacity=".55"/><stop offset="1" stop-color="#6fc3f0" stop-opacity=".8"/></radialGradient></defs>' +
-    '<circle cx="60" cy="60" r="56" fill="url(#zbBolha)" stroke="#3aa0d8" stroke-width="3"/>' +
-    // orelhas
-    '<path d="M30 40 L24 12 L48 30 Z" fill="#a8652a"/><path d="M90 40 L96 12 L72 30 Z" fill="#a8652a"/>' +
-    '<path d="M32 36 L28 19 L43 31 Z" fill="#e7a868"/><path d="M88 36 L92 19 L77 31 Z" fill="#e7a868"/>' +
-    // cabeça
-    '<ellipse cx="60" cy="58" rx="33" ry="30" fill="#d18b45"/>' +
-    '<path d="M60 30 C52 40 52 52 60 56 C68 52 68 40 60 30 Z" fill="#f3d2a5"/>' +
-    // focinho
-    '<ellipse cx="60" cy="72" rx="20" ry="15" fill="#f3d2a5"/>' +
-    '<ellipse cx="60" cy="64" rx="7" ry="5" fill="#2a1a10"/>' +
-    '<path d="M60 69 V75 M60 75 C56 80 50 79 48 76 M60 75 C64 80 70 79 72 76" stroke="#2a1a10" stroke-width="2" fill="none" stroke-linecap="round"/>' +
-    '<path d="M55 79 C55 88 65 88 65 79 Z" fill="#e8577a"/>' +
-    // olhos
-    '<circle cx="46" cy="52" r="5" fill="#2a1a10"/><circle cx="74" cy="52" r="5" fill="#2a1a10"/>' +
-    '<circle cx="47.5" cy="50.5" r="1.6" fill="#fff"/><circle cx="75.5" cy="50.5" r="1.6" fill="#fff"/>' +
-    // brilho da bolha
-    '<path d="M28 32 C34 22 44 17 54 16" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".85"/>' +
+    '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Marca do jogo Zé Bolhinha: retrato vetorial de um vira-lata caramelo">' +
+    '<circle cx="60" cy="60" r="55" fill="#e9e5dc" stroke="#d0ad62" stroke-width="3"/>' +
+    '<path d="M31 42 C27 31 20 13 29 11 C39 9 45 23 48 32 C56 28 65 28 73 32 C76 23 82 9 92 11 C101 13 94 31 89 42 C96 55 93 75 81 87 C69 98 50 97 38 87 C26 77 24 55 31 42 Z" fill="#b57b45" stroke="#433c32" stroke-width="2.5" stroke-linejoin="round"/>' +
+    '<path d="M59 34 C54 42 54 52 60 57 C66 52 66 42 61 34 Z" fill="#e9d8bb"/>' +
+    '<ellipse cx="60" cy="68" rx="22" ry="16" fill="#e9d8bb" stroke="#433c32" stroke-width="1.8"/>' +
+    '<ellipse cx="60" cy="61" rx="7" ry="5" fill="#433c32"/>' +
+    '<circle cx="45" cy="52" r="3.4" fill="#302f2a"/><circle cx="75" cy="52" r="3.4" fill="#302f2a"/>' +
+    '<path d="M60 66 V73 M60 73 C56 78 50 77 47 74 M60 73 C64 78 70 77 73 74" fill="none" stroke="#433c32" stroke-width="2" stroke-linecap="round"/>' +
+    '<path d="M39 87 C49 95 71 95 81 87" fill="none" stroke="#23483d" stroke-width="4"/>' +
     '</svg>';
 
   // Lobo-guará estilizado para a nota de R$ 200
@@ -53,12 +42,12 @@
     '</svg>';
 
   var ICONES_PAPEL = {
-    influencer: '<span class="ic-emoji">📱</span>',
-    politico: '<span class="ic-emoji">🎤</span>',
-    jornalista: '<span class="ic-emoji">📰</span>',
-    empresario: '<span class="ic-emoji">💼</span>',
-    tiodozap: '<span class="ic-emoji">👴</span>',
-    checadora: '<span class="ic-oculos">' + oculos + '</span>'
+    influencer: '<span class="ic-papel">IF</span>',
+    politico: '<span class="ic-papel">PL</span>',
+    jornalista: '<span class="ic-papel">JR</span>',
+    empresario: '<span class="ic-papel">EM</span>',
+    tiodozap: '<span class="ic-papel">TZ</span>',
+    checadora: '<span class="ic-papel">CH</span>'
   };
 
   root.ZB_ART = { caramelo: caramelo, loboGuara: loboGuara, nota200: nota200, oculos: oculos, ICONES_PAPEL: ICONES_PAPEL };
