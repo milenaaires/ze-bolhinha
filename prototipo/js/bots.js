@@ -32,7 +32,7 @@
     return melhor;
   }
 
-  /* Devolve { acao: "noticia"|"reencaminhar"|"impacto"|"obra"|"licitacao"|"blindagem", obra?, uf? } */
+  /* Devolve { acao: "noticia"|"impacto"|"obra"|"licitacao"|"blindagem", obra?, uf? } */
   function escolherAcao(g, i) {
     var j = g.jogadores[i];
     var o = E.objetivo(j.objetivo);
@@ -50,7 +50,6 @@
       if (j.dinheiro >= E.lanceMinimo(ob) && (querObras ? r < 0.7 : r < 0.25) && o.tipo !== "dinheiro") return { acao: "licitacao", obra: ob.id };
     }
     if (g.rand() < 0.12 || !E.alvosValidos(g, i).length) return { acao: "impacto" };
-    if (E.podeReencaminhar(g, i) && g.rand() < 0.35) return { acao: "reencaminhar" };
     return { acao: "noticia" };
   }
 
@@ -62,7 +61,6 @@
       return { voto: carta.tipo === "FATO", espiou: true };
     }
     var p = carta.plausibilidade != null ? carta.plausibilidade : 0.5;
-    if (carta.reencaminhada) p -= 0.3;
     if (g.dono[alvo] === i) p -= 0.25; // desconfia mais quando é seu estado em jogo
     if (j.papel === "checadora") p -= 0.1;
     return { voto: g.rand() < p, espiou: false };

@@ -45,8 +45,8 @@ caso("4 jogadores, 2 acreditam e 1 duvida: +1", () => {
   assert.strictEqual(res.termometro, 1);
 });
 
-caso("Influencer com 1 acredito e 1 duvido: impulsiona, mas só +1", () => {
-  const m = mesa(3, "influencer"), res = jogar(m, FAKE, [true, false]);
+caso("Influencer contra estado de outro jogador, com 1 acredito e 1 duvido: impulsiona, mas só +1", () => {
+  const m = mesa(3, "influencer"), res = (m.g.dono[m.alvo] = 2, jogar)(m, FAKE, [true, false]);
   assert.strictEqual(res.impulsionou, true);
   assert.strictEqual(res.unanime, false);
   assert.strictEqual(m.g.termometro, 1);
