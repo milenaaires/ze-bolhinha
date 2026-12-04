@@ -102,9 +102,12 @@
       return out;
     }
 
-    lotes(ZB_NOTICIAS, 9).forEach(function (l, k) {
-      folha("noticias", "Notícias " + (k + 1) + " · FRENTE", grade(l.map(function (c) { return RD.noticiaFrente(c); })));
-      folha("noticias", "Notícias " + (k + 1) + " · VERSO", grade(espelhar(l.map(function (c) { return RD.noticiaVerso(c); }))));
+    // As cartas de escândalo (blindagem) entram no baralho de notícias, com frente e verso próprios.
+    function frente(c) { return c.tipo === "BLINDAGEM" ? RD.blindagem(c) : RD.noticiaFrente(c); }
+    function verso(c) { return c.tipo === "BLINDAGEM" ? RD.blindagemVerso(c) : RD.noticiaVerso(c); }
+    lotes(ZB_NOTICIAS.concat(ZB_BLINDAGENS), 9).forEach(function (l, k) {
+      folha("noticias", "Notícias " + (k + 1) + " · FRENTE", grade(l.map(frente)));
+      folha("noticias", "Notícias " + (k + 1) + " · VERSO", grade(espelhar(l.map(verso))));
     });
     lotes(ZB_IMPACTOS, 9).forEach(function (l, k) {
       folha("impactos", "Impactos " + (k + 1), grade(l.map(RD.impacto)));

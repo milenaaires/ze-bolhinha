@@ -58,6 +58,30 @@
       '</div></div></div>';
   }
 
+  /* Carta de escândalo (blindagem). Vai misturada ao baralho de notícias. */
+  function blindagem(c) {
+    return '<div class="carta blindagem">' +
+      '<div class="cab"><span>🛡️ ESCÂNDALO</span><span>BLINDAGEM</span></div>' +
+      '<div class="corpo">' +
+      '<div class="simbolo">' + esc(c.simbolo) + '</div>' +
+      '<div style="font-weight:900;font-size:18px;line-height:1.2">' + esc(c.titulo) + '</div>' +
+      '<div style="font-size:13px">' + esc(c.texto) + '</div>' +
+      '<div class="efeito">🌡️ Ao usar: polarização +' + D.REGRAS.blindagemTermometro + '</div>' +
+      '</div></div>';
+  }
+  function blindagemVerso(c) {
+    return '<div class="carta blindagem verso">' +
+      '<div class="cab"><span>🛡️ ESCÂNDALO</span><span>guarde na mão</span></div>' +
+      '<div class="corpo">' +
+      '<div class="simbolo">🛡️</div>' +
+      '<div style="font-size:13px;text-align:left">' +
+      '<b>Tirou esta carta?</b> Guarde na mão e compre outra notícia.<br>' +
+      '<b>Num turno seu,</b> use-a como ação: escolha um estado seu. Ele fica blindado até o fim do jogo, ' +
+      'ninguém pode conquistá-lo e a blindagem não pode ser derrubada.<br>' +
+      '<b>Preço coletivo:</b> o termômetro de polarização sobe ' + D.REGRAS.blindagemTermometro + '.</div>' +
+      '</div></div>';
+  }
+
   function papel(p) {
     return '<div class="carta papel">' +
       '<div class="cab"><span>🎭 PAPEL</span><span>público</span></div>' +
@@ -91,6 +115,7 @@
       '</div></div>';
   }
 
-  root.ZB_RENDER = { esc: esc, brl: brl, noticiaFrente: noticiaFrente, noticiaContada: noticiaContada, noticiaVerso: noticiaVerso,
-    impacto: impacto, papel: papel, objetivo: objetivo, obra: obra };
+  root.ZB_RENDER = { esc: esc, brl: brl, noticiaFrente: noticiaFrente, noticiaVerso: noticiaVerso,
+    noticiaContada: noticiaContada, impacto: impacto, blindagem: blindagem, blindagemVerso: blindagemVerso,
+    papel: papel, objetivo: objetivo, obra: obra };
 })(typeof window !== "undefined" ? window : globalThis);

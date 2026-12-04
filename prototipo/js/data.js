@@ -131,7 +131,8 @@
     lanceMinimoLicitacao: 0.5,
     termometroMax: 10,
     rodadasMax: 15,
-    tempoDebate: 60
+    tempoDebate: 60,
+    blindagemTermometro: 2
   };
 
   root.ZB_DATA = { ESTADOS: ESTADOS, VIZINHOS: VIZINHOS, PAPEIS: PAPEIS, OBJETIVOS: OBJETIVOS,

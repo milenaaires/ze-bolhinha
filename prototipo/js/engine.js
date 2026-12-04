@@ -23,7 +23,7 @@
   }
   function brl(v) { return "R$ " + v.toLocaleString("pt-BR"); }
 
-  /* config: { jogadores: [{nome, bot}], seed, noticias, impactos } */
+  /* config: { jogadores: [{nome, bot}], seed, noticias, impactos, blindagens? } */
   function novoJogo(config) {
     var seed = config.seed != null ? config.seed : Math.floor(Math.random() * 1e9);
     var rand = rng(seed);
@@ -37,16 +37,18 @@
         return {
           idx: i, nome: j.nome || "Jogador " + (i + 1), bot: !!j.bot,
           cor: D.CORES[i].hex, papel: papeis[i].id, objetivo: objetivos[i].id,
-          dinheiro: R.dinheiroInicial, conquistasFato: 0
+          dinheiro: R.dinheiroInicial, conquistasFato: 0, blindagens: []
         };
       }),
       dono: {}, obras: {}, // obras[uf] = { id, contratado }
+      blindados: {}, // blindados[uf] = carta de blindagem usada ali (permanente)
+      blindagensCompradas: [], // blindagens tiradas na última compra de notícia (a UI mostra)
       termometro: 0, rodada: 1, vez: 0,
-      baralhoNoticias: shuffle(config.noticias, rand),
+      baralhoNoticias: shuffle(config.noticias.concat(config.blindagens || []), rand),
       descarteNoticias: [], fakesDesmentidas: [],
       baralhoImpactos: shuffle(config.impactos, rand), descarteImpactos: [],
       log: [],
-      stats: { fakesAcreditadas: 0, fakesDesmentidas: 0, fatosAcreditados: 0, fatosDuvidados: 0, historico: [] },
+      stats: { fakesAcreditadas: 0, fakesDesmentidas: 0, fatosAcreditados: 0, fatosDuvidados: 0, blindagens: 0, historico: [] },
       fim: null // { tipo: "objetivo"|"termometro"|"rodadas", vencedor }
     };
     Object.keys(D.ESTADOS).forEach(function (uf) { g.dono[uf] = null; });
@@ -91,26 +93,58 @@
     registrar(g, j.nome + " recebeu " + brl(renda) + " de renda.");
   }
 
-  /* Estados que o jogador pode atacar: vizinhos dos seus (ou qualquer um, se não tiver nenhum). */
+  /* Estados que o jogador pode atacar: vizinhos dos seus (ou qualquer um, se não tiver nenhum).
+     Estados blindados de outros jogadores nunca são alvo. */
   function alvosValidos(g, i) {
+    function atacavel(uf) { return g.dono[uf] !== i && !g.blindados[uf]; }
     var meus = estadosDe(g, i);
-    if (meus.length === 0) {
-      return Object.keys(g.dono).filter(function (uf) { return g.dono[uf] !== i; });
-    }
+    if (meus.length === 0) return Object.keys(g.dono).filter(atacavel);
     var set = {};
     meus.forEach(function (uf) {
-      D.VIZINHOS[uf].forEach(function (v) { if (g.dono[v] !== i) set[v] = true; });
+      D.VIZINHOS[uf].forEach(function (v) { if (atacavel(v)) set[v] = true; });
     });
     return Object.keys(set);
   }
 
+  /* Compra uma notícia. Se sair um escândalo (blindagem), quem está na vez guarda a carta
+     e compra de novo. As blindagens tiradas ficam em g.blindagensCompradas. */
   function comprarNoticia(g) {
-    if (g.baralhoNoticias.length === 0) {
-      g.baralhoNoticias = shuffle(g.descarteNoticias, g.rand);
-      g.descarteNoticias = [];
-      registrar(g, "O feed acabou e foi reembaralhado.");
+    g.blindagensCompradas = [];
+    for (;;) {
+      if (g.baralhoNoticias.length === 0) {
+        if (g.descarteNoticias.length === 0) throw new Error("Não há mais notícias no feed.");
+        g.baralhoNoticias = shuffle(g.descarteNoticias, g.rand);
+        g.descarteNoticias = [];
+        registrar(g, "O feed acabou e foi reembaralhado.");
+      }
+      var c = g.baralhoNoticias.pop();
+      if (c.tipo !== "BLINDAGEM") return c;
+      jogador(g, g.vez).blindagens.push(c);
+      g.blindagensCompradas.push(c);
+      registrar(g, "Escândalo! " + jogador(g, g.vez).nome + " tirou a carta \"" + c.titulo + "\" e guardou na mão.");
     }
-    return g.baralhoNoticias.pop();
+  }
+
+  /* ---------- Blindagem ---------- */
+  function estadosBlindaveis(g, i) {
+    return estadosDe(g, i).filter(function (uf) { return !g.blindados[uf]; });
+  }
+  function podeBlindar(g, i) {
+    return jogador(g, i).blindagens.length > 0 && estadosBlindaveis(g, i).length > 0;
+  }
+  /* Usa a primeira blindagem da mão de quem está na vez num estado seu. É a ação do turno. */
+  function usarBlindagem(g, uf) {
+    var i = g.vez, j = jogador(g, i);
+    if (!j.blindagens.length) throw new Error("Você não tem carta de blindagem.");
+    if (g.dono[uf] !== i) throw new Error("Só dá para blindar um estado seu.");
+    if (g.blindados[uf]) throw new Error(uf + " já está blindado.");
+    var carta = j.blindagens.shift();
+    g.blindados[uf] = carta;
+    g.termometro += R.blindagemTermometro;
+    g.stats.blindagens++;
+    registrar(g, j.nome + " usou \"" + carta.titulo + "\" e blindou " + uf + " para sempre. A polarização subiu " +
+      R.blindagemTermometro + " e foi para " + g.termometro + ".");
+    return carta;
   }
   function podeReencaminhar(g, i) {
     return jogador(g, i).papel === "tiodozap" && g.fakesDesmentidas.length > 0;
@@ -173,8 +207,11 @@
 
     if (fake) {
       if (impulsionou) {
-        g.termometro++; res.termometro = 1; g.stats.fakesAcreditadas++;
-        registrar(g, "Era FAKE e colou. O termômetro de polarização subiu para " + g.termometro + ".");
+        var antes = g.termometro;
+        g.termometro = Math.min(R.termometroMax, antes + (unanime ? 2 : 1));
+        res.termometro = g.termometro - antes; g.stats.fakesAcreditadas++;
+        registrar(g, "Era FAKE e colou" + (unanime ? ", e todos acreditaram" : "") + ". O termômetro de polarização subiu " +
+          res.termometro + " (agora " + g.termometro + "/" + R.termometroMax + ").");
       } else {
         g.stats.fakesDesmentidas++;
         var m = pagar(g, ap, R.multaFakeDesmentida);
@@ -256,6 +293,7 @@
       case "neutraliza_uf":
         var d2 = donoDe(e.uf);
         if (d2 === null) efeitos.push(e.uf + " já era neutro.");
+        else if (g.blindados[e.uf]) efeitos.push(e.uf + " está blindado: a população não abre mão e " + jogador(g, d2).nome + " continua no controle.");
         else { g.dono[e.uf] = null; efeitos.push(jogador(g, d2).nome + " perdeu " + e.uf + ", que virou neutro."); }
         break;
     }
@@ -369,7 +407,7 @@
 
   root.ZB_ENGINE = {
     novoJogo: novoJogo, alvosValidos: alvosValidos, comprarNoticia: comprarNoticia,
-    podeReencaminhar: podeReencaminhar, pegarFakeDesmentida: pegarFakeDesmentida, quemVota: quemVota,
+    podeReencaminhar: podeReencaminhar, estadosBlindaveis: estadosBlindaveis, podeBlindar: podeBlindar, usarBlindagem: usarBlindagem, pegarFakeDesmentida: pegarFakeDesmentida, quemVota: quemVota,
     espiar: espiar, resolverNoticia: resolverNoticia, comprarImpacto: comprarImpacto, aplicarImpacto: aplicarImpacto,
     obrasDisponiveis: obrasDisponiveis, precoObra: precoObra, construirObra: construirObra, lanceMinimo: lanceMinimo,
     licitar: licitar, cumpriuObjetivo: cumpriuObjetivo, progressoObjetivo: progressoObjetivo,
