@@ -7,4 +7,5 @@
 # Ambiente local
 .venv/
 site/
+docs/jogo/demo/
 __pycache__/

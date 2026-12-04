@@ -19,7 +19,11 @@ O conceito vencedor registrado pelo grupo junta duas partes:
 - uma varredura do feed que produziria um diagnóstico da bolha e uma estimativa de notícias falsas consumidas;
 - um mascote virtual que evoluiria conforme a pessoa diversifica suas fontes e acerta checagens.
 
-Esse conceito é uma hipótese de solução, não um produto ou funcionalidade já implementada. O material de prototipação consultado ainda registrava o protótipo como pendente.
+Esse conceito foi a hipótese inicial da imersão. Depois, a equipe prototipou uma experiência complementar em formato de jogo de cartas: em vez de diagnosticar um feed individual, ela simula em grupo como uma notícia pode convencer a mesa e como um algoritmo impulsiona a opinião majoritária. Veja [O jogo](../jogo/index.md).
+
+## Protótipo atual
+
+O protótipo funcional é um jogo local de 3 a 6 participantes, jogado no mesmo aparelho, com bots opcionais. Ele inclui mapa do Brasil, cartas de notícia e impacto, papéis, objetivos secretos, obras públicas e uma mecânica de blindagem. A versão online, para cada participante jogar no próprio computador, ainda é uma etapa futura e não faz parte do protótipo publicado.
 
 ## Critérios de necessidade
 
@@ -39,5 +43,6 @@ Síntese do projeto e do documento interno "Discovery — Imersão de Inovação
 
 | Versão | Data | Alteração | Responsável pela edição |
 |---|---|---|---|
+| 1.3 | 04/12/2026 | Atualização do estado do protótipo e link para a apresentação do jogo. | Milena Aires |
 | 1.2 | 05/11/2026 | Troca do link do Notion pela referência ao documento interno no Google Drive. | Ryan Nascimento |
 | 1.1 | 13/10/2026 | Organização da síntese do projeto a partir do Notion para publicação no Pages. | Milena Aires |

@@ -1,19 +1,22 @@
 site_name: Zé Bolhinha
-site_description: Documentação do projeto Zé Bolhinha
+site_description: Pesquisa, decisões e protótipo do jogo Zé Bolhinha
 
 theme:
   name: material
   language: pt-BR
+  font:
+    text: DM Sans
+    code: Roboto Mono
   palette:
     - scheme: default
-      primary: indigo
-      accent: cyan
+      primary: green
+      accent: amber
       toggle:
         icon: material/brightness-7
         name: Mudar para tema escuro
     - scheme: slate
-      primary: indigo
-      accent: cyan
+      primary: green
+      accent: amber
       toggle:
         icon: material/brightness-4
         name: Mudar para tema claro
@@ -38,10 +41,12 @@ markdown_extensions:
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
 
 extra_css:
+  - stylesheets/site.css
   - stylesheets/persona.css
 
 nav:
   - Início: index.md
+  - O jogo: jogo/index.md
   - Projeto:
       - Visão geral: projeto/visao-geral.md
       - Organização do trabalho: projeto/organizacao.md

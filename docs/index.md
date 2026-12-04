@@ -1,32 +1,35 @@
 # Zé Bolhinha
 
-Projeto final do Grupo 1: investigar como as bolhas de informação afetam eleitores brasileiros e explorar uma solução que ajude a ampliar a diversidade informacional.
+Um jogo de cartas sobre bolhas de informação, persuasão e desinformação — criado por um grupo que começou investigando como os algoritmos afetam o que as pessoas veem.
 
-A ideia selecionada na imersão combina diagnóstico da bolha informacional com um mascote virtual. A proposta ainda precisa ser validada e prototipada.
+No jogo, cada participante apresenta uma notícia com as próprias palavras e tenta conquistar território pelo voto da mesa. A notícia pode ser FATO ou FAKE: a regra simula um feed que impulsiona o que engaja, sem checar a verdade.
 
-## Navegação
+![Ilustração editorial do tabuleiro digital com o mapa do Brasil, os jogadores e uma notícia em disputa](assets/images/mesa-de-jogo.svg)
 
-- [Visão geral do projeto](projeto/visao-geral.md)
-- [Organização do trabalho](projeto/organizacao.md): onde está cada coisa, fluxo de tarefas, ritos e liderança
-- [Passagem de liderança](projeto/passagem-de-lideranca.md): processo e checklist da troca a cada quatro semanas
-- [Discovery e imersão](pesquisa/discovery.md)
-- [Deep dive: fundamento, stakeholders, soluções e mercado](pesquisa/deep-dive.md)
-- [Formulário da pesquisa com eleitores (rodada 1)](pesquisa/eleitores/formulario.md)
-- [Metodologia de seleção dos entrevistados](pesquisa/eleitores/metodologia-selecao.md)
-- [Roteiro e registro de entrevistas](pesquisa/eleitores/roteiro-entrevista.md)
-- [Matriz de direcionadores da persona](pesquisa/eleitores/matriz-persona.md)
-- [Andamento e entregas registradas](pesquisa/andamento.md)
+[Conheça o jogo](jogo/index.md){ .md-button .md-button--primary } [Abrir o protótipo](jogo/demo/index.html){ .md-button }
+
+## O projeto
+
+O jogo transforma uma questão abstrata em uma dinâmica que dá para observar e discutir em grupo. O protótipo atual é local: os participantes jogam no mesmo aparelho, com bots opcionais. Uma versão online, com cada pessoa no próprio computador, é uma próxima etapa e ainda não está implementada.
+
+## Explore o projeto
+
+- [O jogo e o protótipo](jogo/index.md): proposta, regras, componentes, manual e material para imprimir.
+- [A origem da proposta](projeto/visao-geral.md): problema, descoberta e evolução do conceito.
+- [Discovery e imersão](pesquisa/discovery.md) · [Deep dive](pesquisa/deep-dive.md) · [Andamento](pesquisa/andamento.md).
+- [Pesquisa com eleitores](pesquisa/eleitores/sintese-entrevistas.md): síntese agregada, sem dados pessoais.
 
 ## Atualizações
 
-Os arquivos Markdown versionados em `docs/` são publicados automaticamente pelo GitHub Pages depois de cada envio para `main`. As tarefas ficam no GitHub Projects e os documentos de trabalho, que podem ter dados pessoais, ficam na pasta privada do grupo no Google Drive. O site publica só o que já foi consolidado.
+O Pages reúne documentação pública consolidada. O protótipo e os materiais para impressão são empacotados no site a partir da pasta `prototipo/` do repositório.
 
-**Atenção:** o site e este repositório são públicos. O site publica `docs/`; os demais arquivos não aparecem no Pages, mas também podem ser vistos no GitHub. Não envie dados pessoais, respostas de pesquisa ou materiais reservados.
+**Atenção:** o repositório e este site são públicos. Os arquivos de trabalho e os registros individuais da pesquisa ficam fora do Pages, em espaços privados do grupo. Não publique dados pessoais, respostas individuais ou materiais reservados.
 
 ## Histórico de versões
 
 | Versão | Data | Alteração | Responsável pela edição |
 |---|---|---|---|
+| 1.6 | 04/12/2026 | Apresentação do jogo e do protótipo no Pages; inclusão de acesso ao demo. | Milena Aires |
 | 1.5 | 05/11/2026 | Registro da saída do Notion: tarefas no GitHub Projects e documentos no Google Drive. | Ryan Nascimento |
 | 1.4 | 02/11/2026 | Inclusão da matriz de direcionadores da persona para a pesquisa com eleitores. | Milena Aires |
 | 1.3 | 25/10/2026 | Inclusão das páginas de organização do trabalho, passagem de liderança e pesquisa com eleitores. | João Marcelo Dantas |
