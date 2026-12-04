@@ -42,11 +42,13 @@ js/render.js        desenho das cartas (tela e impressão)
 js/art.js           ilustrações em SVG (Zé Bolhinha caramelo, lobo-guará, óculos)
 js/mapa-brasil.js   contornos dos estados
 tests/simular.js    simula partidas só com bots
+tests/termometro.js regras do termômetro de polarização
+tests/poderes.js    poderes dos personagens
 ```
 
 Para mudar valores (dinheiro inicial, multas, tamanho do termômetro, número de rodadas), edite `REGRAS` em `js/data.js`.
 
-Para testar o equilíbrio do jogo, rode `node tests/simular.js 500`. Ele mostra como as partidas terminam e quais objetivos vencem mais.
+Para testar o equilíbrio do jogo, rode `node tests/simular.js 500`. Ele mostra como as partidas terminam e quais objetivos vencem mais. Para conferir as regras, rode `node tests/termometro.js` e `node tests/poderes.js`.
 
 ## Créditos
 
