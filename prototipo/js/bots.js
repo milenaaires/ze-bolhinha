@@ -21,20 +21,35 @@
     return melhor;
   }
 
-  /* Devolve { acao: "noticia"|"reencaminhar"|"impacto"|"obra"|"licitacao", obra? } */
+  /* Estado próprio que mais vale proteger: o mais cercado de adversários e, no empate, o que mais importa ao objetivo. */
+  function escolherBlindagem(g, i) {
+    var melhor = null, nota = -1;
+    E.estadosBlindaveis(g, i).forEach(function (uf) {
+      var ameaca = D.VIZINHOS[uf].filter(function (v) { return g.dono[v] !== null && g.dono[v] !== i; }).length;
+      var n = ameaca * 2 + interesse(g, i, uf) + g.rand();
+      if (n > nota) { nota = n; melhor = uf; }
+    });
+    return melhor;
+  }
+
+  /* Devolve { acao: "noticia"|"reencaminhar"|"impacto"|"obra"|"licitacao"|"blindagem", obra?, uf? } */
   function escolherAcao(g, i) {
     var j = g.jogadores[i];
     var o = E.objetivo(j.objetivo);
     var obras = E.obrasDisponiveis(g, i);
     var querObras = o.tipo === "obras";
     var r = g.rand();
+    // Só blinda com o termômetro ainda frio: a blindagem custa a polarização de todos.
+    if (E.podeBlindar(g, i) && g.termometro + R.blindagemTermometro <= R.termometroMax / 2 && g.rand() < 0.3) {
+      return { acao: "blindagem", uf: escolherBlindagem(g, i) };
+    }
     if (obras.length) {
       var ob = obras[0];
       var preco = E.precoObra(g, i, ob);
       if (j.dinheiro >= preco && (querObras ? r < 0.5 : r < 0.15) && o.tipo !== "dinheiro") return { acao: "obra", obra: ob.id };
       if (j.dinheiro >= E.lanceMinimo(ob) && (querObras ? r < 0.7 : r < 0.25) && o.tipo !== "dinheiro") return { acao: "licitacao", obra: ob.id };
     }
-    if (g.rand() < 0.12) return { acao: "impacto" };
+    if (g.rand() < 0.12 || !E.alvosValidos(g, i).length) return { acao: "impacto" };
     if (E.podeReencaminhar(g, i) && g.rand() < 0.35) return { acao: "reencaminhar" };
     return { acao: "noticia" };
   }
@@ -63,5 +78,5 @@
     return Math.round((min + g.rand() * (teto - min)) / 100) * 100;
   }
 
-  root.ZB_BOTS = { escolherAlvo: escolherAlvo, escolherAcao: escolherAcao, votar: votar, lance: lance };
+  root.ZB_BOTS = { escolherAlvo: escolherAlvo, escolherAcao: escolherAcao, escolherBlindagem: escolherBlindagem, votar: votar, lance: lance };
 })(typeof window !== "undefined" ? window : globalThis);
