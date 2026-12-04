@@ -109,12 +109,12 @@
   ];
 
   var CORES = [
-    { id: "verde", hex: "#13955b", nome: "Verde-bandeira" },
-    { id: "amarelo", hex: "#e8b400", nome: "Amarelo-canarinho" },
-    { id: "azul", hex: "#1f4fa8", nome: "Azul-anil" },
-    { id: "rosa", hex: "#e0457b", nome: "Rosa-chita" },
-    { id: "laranja", hex: "#e0712b", nome: "Laranja-caju" },
-    { id: "roxo", hex: "#7a3fb0", nome: "Roxo-açaí" }
+    { id: "verde", hex: "#315f4d", nome: "Verde-mata" },
+    { id: "amarelo", hex: "#946b1d", nome: "Ouro-velho" },
+    { id: "azul", hex: "#405f78", nome: "Azul-ardósia" },
+    { id: "rosa", hex: "#9a574f", nome: "Terracota" },
+    { id: "laranja", hex: "#4d7975", nome: "Verde-petróleo" },
+    { id: "roxo", hex: "#705c80", nome: "Ameixa" }
   ];
 
   var REGRAS = {

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Zé Bolhinha — cartas para imprimir</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&display=swap">
   <link rel="stylesheet" href="css/style.css">
   <style>
     @page { size: A4; margin: 0; }
@@ -33,7 +33,7 @@
     .grade .carta [style*="font-size:12px"] { font-size: 7pt !important; }
     .costas { align-items: center; justify-content: center; text-align: center; background: var(--verde); color: #fff; }
     .costas .logo-c { width: 30mm; height: 30mm; margin: 0 auto; }
-    .costas b { font-family: var(--display); font-weight: 400; font-size: 14pt; display: block; }
+    .costas b { font-family: var(--display); font-weight: 700; font-size: 14pt; display: block; }
     .grade-notas { display: grid; grid-template-columns: repeat(2, 90mm); grid-auto-rows: 42mm; gap: 3mm; justify-content: center; margin-top: 4mm; }
     .grade-notas .nota200 { width: 90mm; height: 42mm; }
     .grade-notas .nota200-lobo { width: 30mm; height: 30mm; }
@@ -59,7 +59,7 @@
 </head>
 <body>
   <div class="barra-imp">
-    <button class="btn verde" onclick="window.print()">🖨️ Imprimir</button>
+    <button class="btn verde" onclick="window.print()">Imprimir</button>
     <span class="dica">Imprimir:</span>
     <label><input type="checkbox" data-sec="noticias" checked> Notícias (frente e verso)</label>
     <label><input type="checkbox" data-sec="impactos" checked> Impactos</label>
@@ -88,7 +88,7 @@
     var html = "";
     function folha(sec, titulo, conteudo) {
       html += '<section class="folha" data-sec="' + sec + '"><div class="titulo-folha"><span>Zé Bolhinha · ' + titulo +
-        '</span><span>✂︎ corte na linha tracejada</span></div>' + conteudo + "</section>";
+        '</span><span>︎ corte na linha tracejada</span></div>' + conteudo + "</section>";
     }
     function lotes(arr, n) { var r = []; for (var i = 0; i < arr.length; i += n) r.push(arr.slice(i, i + n)); return r; }
     function grade(cartas) { return '<div class="grade">' + cartas.join("") + "</div>"; }
@@ -124,10 +124,10 @@
     var trilhaR = ""; for (var r = 1; r <= D.REGRAS.rodadasMax; r++) trilhaR += '<span class="casa">' + r + "</span>";
     folha("tabuleiro", "Tabuleiro",
       '<div style="display:flex;align-items:center;gap:4mm;margin-top:2mm"><span style="width:18mm">' + A.caramelo +
-      '</span><div><div style="font-family:var(--display);font-size:20pt">Zé Bolhinha</div><div style="font-weight:800">o jogo do algoritmo · quem convence, conquista</div></div></div>' +
+      '</span><div><div style="font-family:var(--display);font-size:20pt">Zé Bolhinha</div><div style="font-weight:600">notícias, influência e território</div></div></div>' +
       '<div class="mapa-imp" id="mapaImp"></div>' +
-      '<div class="trilha">🌡️ Polarização ' + trilhaT + "</div>" +
-      '<div class="trilha">🗓️ Rodada ' + trilhaR + "</div>");
+      '<div class="trilha">Polarização ' + trilhaT + "</div>" +
+      '<div class="trilha">Rodada ' + trilhaR + "</div>");
     var fichas = "";
     D.CORES.forEach(function (c) { for (var f = 0; f < 10; f++) fichas += '<i style="background:' + c.hex + '"></i>'; });
     folha("tabuleiro", "Fichas de território (10 por jogador)",
