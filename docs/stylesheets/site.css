@@ -1,0 +1,61 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&display=swap');
+
+:root,
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #f4f1e8;
+  --md-default-fg-color: #27342e;
+  --md-default-fg-color--light: #52625a;
+  --md-primary-fg-color: #23483d;
+  --md-primary-fg-color--dark: #19382f;
+  --md-accent-fg-color: #9b7535;
+  --md-typeset-a-color: #315b49;
+  --md-code-bg-color: #ebe8de;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #202a25;
+  --md-default-fg-color: #e9e6dc;
+  --md-default-fg-color--light: #bdc6bd;
+  --md-primary-fg-color: #23483d;
+  --md-primary-fg-color--dark: #19382f;
+  --md-accent-fg-color: #d2b16b;
+  --md-typeset-a-color: #c6d7c9;
+  --md-code-bg-color: #2a3530;
+}
+
+body,
+.md-typeset {
+  font-family: "DM Sans", sans-serif;
+}
+
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3,
+.md-typeset h4 {
+  font-family: "Newsreader", Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -.02em;
+}
+
+.md-typeset h1 { color: #23483d; }
+.md-typeset a.md-button { border-radius: 4px; }
+.md-typeset .md-button--primary { background: #23483d; border-color: #23483d; }
+
+.md-typeset img[alt^="Ilustração"],
+.md-typeset img[alt^="Fluxo"],
+.md-typeset img[alt^="Cartas"] {
+  display: block;
+  width: 100%;
+  margin: 1.5rem auto 2rem;
+  border: 1px solid #d2d0c4;
+  border-radius: 8px;
+  background: #f4f1e8;
+}
+
+.md-typeset table:not([class]) th { background: #e9e5da; }
+.md-typeset table:not([class]) td,
+.md-typeset table:not([class]) th { border-color: #d2d0c4; }
+
+@media (min-width: 76.25em) {
+  .md-sidebar--primary { border-right: 1px solid #dedbd0; }
+}
