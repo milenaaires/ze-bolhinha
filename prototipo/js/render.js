@@ -20,6 +20,19 @@
       '</div></div>';
   }
 
+  /* Notícia contada com as palavras de quem apresenta: a mesa não vê a manchete original até a checagem. */
+  function noticiaContada(c, opts) {
+    opts = opts || {};
+    return '<div class="carta noticia">' +
+      '<div class="cab"><span>📰 NOTÍCIA</span><span>' + (c.reencaminhada ? "🔁 REENCAMINHADA" : "FATO OU FAKE?") + '</span></div>' +
+      '<div class="corpo">' +
+      '<div class="zap"><div class="encaminhada">↪︎ Encaminhada com frequência</div>' +
+      '<div class="manchete">🗣️ ' + (opts.quem ? esc(opts.quem) + " está contando a notícia" : "Notícia contada") + ' do seu jeito</div>' +
+      '<div class="hora">A manchete original só aparece na checagem · ✓✓</div></div>' +
+      (opts.alvo ? '<div class="alvo-txt">🎯 Alvo: ' + esc(D.ESTADOS[opts.alvo].nome) + " (" + opts.alvo + ")</div>" : "") +
+      '</div></div>';
+  }
+
   function noticiaVerso(c) {
     return '<div class="carta noticia verso">' +
       '<div class="cab"><span>CHECAGEM</span><span>' + (c.ano ? esc(c.ano) : "") + '</span></div>' +
@@ -103,5 +116,6 @@
   }
 
   root.ZB_RENDER = { esc: esc, brl: brl, noticiaFrente: noticiaFrente, noticiaVerso: noticiaVerso,
-    impacto: impacto, blindagem: blindagem, blindagemVerso: blindagemVerso, papel: papel, objetivo: objetivo, obra: obra };
+    noticiaContada: noticiaContada, impacto: impacto, blindagem: blindagem, blindagemVerso: blindagemVerso,
+    papel: papel, objetivo: objetivo, obra: obra };
 })(typeof window !== "undefined" ? window : globalThis);

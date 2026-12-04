@@ -274,6 +274,8 @@
         titulo: "🤫 Só você vê isto",
         html: '<p class="dica">Esta é a notícia que você vai defender para conquistar <b>' + esc(D.ESTADOS[alvo].nome) +
           "</b>. Leia o verso, esconda e convença a mesa. Blefar vale!</p>" +
+          '<p class="dica">🗣️ <b>Conte do seu jeito:</b> a mesa não vai ver esta manchete até a checagem. ' +
+          "Você pode reformular, enfatizar uma parte, omitir detalhes ou carregar no tom. Só não troque o assunto.</p>" +
           '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">' +
           RD.noticiaFrente(carta) + RD.noticiaVerso(carta) + "</div>",
         botoes: [{ txt: "Esconder e começar o debate", cls: "verde" }]
@@ -292,14 +294,19 @@
     return true;
   }
 
+  /* O que a mesa vê: a manchete original quando quem apresenta é bot; senão, só a versão contada. */
+  function cartaNaMesa(carta, alvo, j) {
+    return j.bot ? RD.noticiaFrente(carta, { alvo: alvo }) : RD.noticiaContada(carta, { alvo: alvo, quem: j.nome });
+  }
+
   function debate(carta, alvo, j) {
     var donoAlvo = g.dono[alvo];
     return modal({
       titulo: "🗣️ Debate: " + esc(j.nome) + " defende a notícia",
-      html: '<div style="max-width:420px;margin:0 auto">' + RD.noticiaFrente(carta, { alvo: alvo }) + "</div>" +
+      html: '<div style="max-width:420px;margin:0 auto">' + cartaNaMesa(carta, alvo, j) + "</div>" +
         '<p class="centro dica">' + (j.bot
           ? "O bot não fala (ainda 😅). Alguém lê a manchete em voz alta e a mesa discute: é FATO ou FAKE?"
-          : "Defenda a notícia! " + (donoAlvo !== null ? esc(g.jogadores[donoAlvo].nome) + " é dono(a) de " + alvo + " e pode rebater." : alvo + " é neutro.")) +
+          : "Conte a notícia com as suas palavras e defenda! Mesa: prestem atenção no que é dito e em como é dito. " + (donoAlvo !== null ? esc(g.jogadores[donoAlvo].nome) + " é dono(a) de " + alvo + " e pode rebater." : alvo + " é neutro.")) +
         "</p>" + '<div class="cronometro" id="crono">' + R.tempoDebate + "</div>",
       botoes: [{ txt: "Encerrar debate e votar", cls: "verde grande" }],
       montar: function (el) {
@@ -337,7 +344,7 @@
     var podeEspiar = j.papel === "jornalista" && j.dinheiro >= R.custoEspiar;
     return modal({
       titulo: "🗳️ Voto de " + esc(j.nome),
-      html: '<div style="max-width:420px;margin:0 auto">' + RD.noticiaFrente(carta, { alvo: alvo }) + "</div>" +
+      html: '<div style="max-width:420px;margin:0 auto">' + cartaNaMesa(carta, alvo, atual()) + "</div>" +
         (g.dono[alvo] === j.idx ? '<p class="centro"><b>⚠️ ' + alvo + " é seu!</b> Se a mesa acreditar, você perde o estado.</p>" : "") +
         '<p class="centro dica">Acreditou? Se for FAKE e a maioria acreditar, o termômetro sobe 1; se todos acreditarem, sobe 2. Se for FATO e você duvidar, paga ' +
         brl(R.multaNegacionismo) + " de multa.</p>" +
@@ -349,7 +356,8 @@
         if (b) b.onclick = function () {
           if (E.espiar(g, j.idx)) {
             espiaram.push(j.idx);
-            el.querySelector("#espiada").innerHTML = '<div style="max-width:420px;margin:8px auto">' + RD.noticiaVerso(carta) + "</div>";
+            el.querySelector("#espiada").innerHTML = '<div style="max-width:420px;margin:8px auto;display:grid;gap:8px">' +
+              (atual().bot ? "" : RD.noticiaFrente(carta)) + RD.noticiaVerso(carta) + "</div>";
             b.remove();
             render();
           }
@@ -366,6 +374,7 @@
         (votos.votos[i] ? "acredito" : "duvido") + (votos.espiaram.indexOf(+i) >= 0 ? " 🔎" : "") + "</span>";
     }).join("");
     var linhas = [];
+    if (!ap.bot) linhas.push("🗣️ <b>Compare:</b> esta é a manchete que estava na carta. O que " + esc(ap.nome) + " contou foi igual?");
     linhas.push(res.impulsionou
       ? "📈 <b>O algoritmo impulsionou!</b> " + esc(ap.nome) + " conquistou " + res.conquistas.join(" e ") +
         (donoAntes !== null && donoAntes !== ap.idx ? " (tomou de " + esc(g.jogadores[donoAntes].nome) + ")" : "") +
