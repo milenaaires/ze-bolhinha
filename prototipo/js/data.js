@@ -132,7 +132,8 @@
     termometroMax: 10,
     rodadasMax: 15,
     tempoDebate: 60,
-    blindagemTermometro: 2
+    blindagemTermometro: 2,
+    empateTermometro: 1
   };
 
   root.ZB_DATA = { ESTADOS: ESTADOS, VIZINHOS: VIZINHOS, PAPEIS: PAPEIS, OBJETIVOS: OBJETIVOS,

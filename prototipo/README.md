@@ -17,7 +17,7 @@ Não precisa instalar nada. Dê duplo clique nos arquivos:
 - Você conquista estados **convencendo a mesa**, não rolando dados.
 - No seu turno, você apresenta uma notícia **com as suas palavras**: a mesa não vê a manchete original até a checagem. Só você sabe se ela é FATO ou FAKE, e pode reformular, enfatizar, omitir detalhes ou blefar (só não pode trocar o assunto). A mesa vota **Acredito** ou **Duvido**.
 - **O algoritmo impulsiona o que a maioria acredita.** Se a maioria acreditar, você conquista o estado, seja a notícia verdadeira ou falsa.
-- Quando uma fake engana a mesa, o **termômetro de polarização** sobe: 1 ponto se só a maioria acreditou e 2 se todos acreditaram. Se ele chegar a 10, **todo mundo perde**.
+- Quando uma fake engana a mesa, o **termômetro de polarização** sobe: 1 ponto se só a maioria acreditou e 2 se todos acreditaram. Empate na votação (FATO ou FAKE) também sobe 1. Se ele chegar a 10, **todo mundo perde**.
 - Misturadas às notícias há 3 cartas de **escândalo (blindagem)**. Quem tira guarda na mão e, num turno seguinte, pode blindar um estado seu para sempre. Em troca, o termômetro sobe **2** para todo mundo.
 - Também há fatos históricos absurdos e reais (Jânio e o biquíni, o rinoceronte Cacareco), obras públicas e licitações.
 

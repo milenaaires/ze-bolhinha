@@ -181,10 +181,11 @@
       duvido++; extras.push("+1 de defesa da obra em " + alvo);
     }
     var impulsionou = acredito > duvido;
+    var empate = acredito === duvido;
     var unanime = impulsionou && eleitores.every(function (i) { return votos[i]; });
     var fake = carta.tipo === "FAKE";
     var res = { carta: carta, alvo: alvo, acredito: acredito, duvido: duvido, extras: extras,
-      impulsionou: impulsionou, unanime: unanime, conquistas: [], multas: [], bonus: [], termometro: 0 };
+      impulsionou: impulsionou, unanime: unanime, empate: empate, conquistas: [], multas: [], bonus: [], termometro: 0 };
 
     var donoAnterior = g.dono[alvo];
     if (impulsionou) {
@@ -238,6 +239,14 @@
         registrar(g, "Era FATO! Quem duvidou pagou " + brl(R.multaNegacionismo) + " por negacionismo: " +
           res.multas.map(function (m) { return jogador(g, m.idx).nome; }).join(", ") + ".");
       }
+    }
+
+    if (empate) {
+      var antesEmpate = g.termometro;
+      g.termometro = Math.min(R.termometroMax, antesEmpate + R.empateTermometro);
+      res.termometro += g.termometro - antesEmpate;
+      registrar(g, "Empate: a mesa rachou e o termômetro de polarização subiu " + (g.termometro - antesEmpate) +
+        " (agora " + g.termometro + "/" + R.termometroMax + ").");
     }
 
     g.stats.historico.push({ rodada: g.rodada, apresentador: ap, carta: carta, impulsionou: impulsionou,
