@@ -45,8 +45,8 @@ caso("4 jogadores, 2 acreditam e 1 duvida: +1", () => {
   assert.strictEqual(res.termometro, 1);
 });
 
-caso("Influencer com 1 acredito e 1 duvido: impulsiona, mas só +1", () => {
-  const m = mesa(3, "influencer"), res = jogar(m, FAKE, [true, false]);
+caso("Influencer contra estado de outro jogador, com 1 acredito e 1 duvido: impulsiona, mas só +1", () => {
+  const m = mesa(3, "influencer"), res = (m.g.dono[m.alvo] = 2, jogar)(m, FAKE, [true, false]);
   assert.strictEqual(res.impulsionou, true);
   assert.strictEqual(res.unanime, false);
   assert.strictEqual(m.g.termometro, 1);
@@ -88,7 +88,7 @@ caso("termômetro em 9 e empate: fica em 10 e a partida termina por Polarizaçã
 
 caso("empate criado pela defesa de obra (Influencer 1×1 + obra): +1", () => {
   const m = mesa(3, "influencer", 4);
-  m.g.dono[m.alvo] = 1; m.g.obras[m.alvo] = { id: "o", contratado: null };
+  m.g.dono[m.alvo] = 1; m.g.obras[m.alvo] = { id: "ponte", contratado: null }; // obra pública: só ela defende
   const res = jogar(m, FATO, [true, false]);
   assert.strictEqual(res.acredito, 2);
   assert.strictEqual(res.duvido, 2);

@@ -10,9 +10,11 @@
   function semEmoji(text) {
     return String(text == null ? "" : text).replace(/\p{Extended_Pictographic}\uFE0F?/gu, "").replace(/[\uFE0F\u200D]/g, "").replace(/\s{2,}/g, " ");
   }
-  function humanos() { return g.jogadores.filter(function (j) { return !j.bot; }); }
+  function humanos() { return g.jogadores.filter(function (j) { return !j.bot && !j.eliminado; }); }
   function atual() { return g.jogadores[g.vez]; }
   function nomeCor(j) { return '<b style="color:' + j.cor + ';text-shadow:0 0 1px #000">' + esc(j.nome) + "</b>"; }
+
+  function tipoObra(o) { return o.tipo === "privada" ? "privada" : "pública"; }
 
   /* ---------- Narrador ---------- */
   var FALAS = {
@@ -23,6 +25,7 @@
     termoAlto: ["Ih… o termômetro está fervendo. Cuidado, todo mundo pode perder!"],
     impacto: ["Isso aconteceu de verdade, acredita?", "A história do Brasil é mais doida que fake news."],
     obra: ["Obra pública! Será que fica pronta antes da próxima eleição?"],
+    obraPrivada: ["Investimento privado! Rende igual, mas não defende o estado nem conta para o objetivo de obras públicas."],
     blindagem: ["Estado blindado! Ali ninguém mais escuta o outro lado…", "Bolha fechada: protege o seu, mas esquenta o país inteiro."]
   };
   function falar(chave) {
@@ -124,13 +127,13 @@
       selo.classList.toggle("alvo", alvo);
       selo.querySelector("circle").setAttribute("fill", d === null ? "#faf8f2" : g.jogadores[d].cor);
       selo.querySelector("text").setAttribute("fill", d === null ? "#252b27" : "#fff");
-      var ob = g.obras[uf];
-      selo.querySelector(".obra-ic").textContent = ob ? "O" : "";
+      var tipoObra = E.tipoObraEm(g, uf);
+      selo.querySelector(".obra-ic").textContent = tipoObra === "publica" ? "O" : tipoObra === "privada" ? "P" : "";
       selo.querySelector(".blind-ic").textContent = g.blindados[uf] ? "B" : "";
     });
     $("legenda").innerHTML = g.jogadores.map(function (j) {
       return '<span><i style="background:' + j.cor + '"></i>' + esc(j.nome) + " (" + E.estadosDe(g, j.idx).length + ")</span>";
-    }).join("") + '<span><i style="background:#d7d5cb"></i>Neutro</span><span>O · obra pública</span><span>B · blindado</span>';
+    }).join("") + '<span><i style="background:#d7d5cb"></i>Neutro</span><span>O · obra pública</span><span>P · obra privada</span><span>B · blindado</span>';
   }
   function cliqueUF(uf) {
     if (!escolhaAlvo || escolhaAlvo.alvos.indexOf(uf) < 0) return;
@@ -152,12 +155,12 @@
 
     $("jogadores").innerHTML = g.jogadores.map(function (j) {
       var p = E.papel(j.papel);
-      return '<div class="jogador' + (j.idx === g.vez && !g.fim ? " vez" : "") + '">' +
+      return '<div class="jogador' + (j.idx === g.vez && !g.fim ? " vez" : "") + (j.eliminado ? " eliminado" : "") + '">' +
         '<span class="cor" style="background:' + j.cor + '"></span>' +
         '<div><div class="nome">' + esc(j.nome) + (j.bot ? '<span class="tag bot">bot</span>' : "") +
-        (j.idx === g.vez && !g.fim ? '<span class="tag">vez</span>' : "") + "</div>" +
+        (j.eliminado ? '<span class="tag eliminado">eliminado</span>' : j.idx === g.vez && !g.fim ? '<span class="tag">vez</span>' : "") + "</div>" +
         '<div class="meta">' + A.ICONES_PAPEL[p.id] + " " + p.nome + " · " + E.estadosDe(g, j.idx).length + " estados · " +
-        E.contratosDe(g, j.idx) + " obras" +
+        E.contratosDe(g, j.idx) + " obras (" + E.contratosPublicosDe(g, j.idx) + " públicas)" +
         (j.blindagens.length ? ' · <span title="Cartas de blindagem na mão">Blindagens: ' + j.blindagens.length + "</span>" : "") + "</div></div>" +
         '<div class="grana" title="Dinheiro">' + brl(j.dinheiro) + "</div></div>";
     }).join("");
@@ -182,16 +185,13 @@
       html += '<button class="btn roxo bloco" data-a="blindagem">Usar blindagem <small>— um estado seu fica imune · polarização +' +
         R.blindagemTermometro + "</small></button>";
     }
-    if (E.podeReencaminhar(g, g.vez)) {
-      html += '<button class="btn rosa bloco" data-a="reencaminhar">Reencaminhar fake desmentida <small>(' + g.fakesDesmentidas.length + " no descarte)</small></button>";
-    }
     html += '<button class="btn azul bloco" data-a="impacto">Carta de impacto <small>— um fato absurdo mexe na economia</small></button>';
     if (obras.length) {
       obras.forEach(function (o) {
         var preco = E.precoObra(g, g.vez, o);
         html += '<button class="btn bloco" data-a="obra" data-o="' + o.id + '"' + (j.dinheiro < preco ? " disabled" : "") + ">" +
-          "Construir " + esc(o.nome) + " (" + o.uf + ") <small>" + brl(preco) + "</small></button>" +
-          '<button class="btn amarelo bloco" data-a="licitacao" data-o="' + o.id + '">Abrir licitação de ' + esc(o.nome) +
+          "Construir obra " + tipoObra(o) + ": " + esc(o.nome) + " (" + o.uf + ") <small>" + brl(preco) + "</small></button>" +
+          '<button class="btn amarelo bloco" data-a="licitacao" data-o="' + o.id + '">Abrir licitação (obra ' + tipoObra(o) + ") de " + esc(o.nome) +
           " <small>lance mín. " + brl(E.lanceMinimo(o)) + "</small></button>";
       });
     } else {
@@ -211,7 +211,7 @@
     try {
       if (acao === "objetivo") { await verObjetivo(atual()); ocupado = false; return; }
       var fez = true;
-      if (acao === "noticia" || acao === "reencaminhar") fez = await fluxoNoticia(acao === "reencaminhar");
+      if (acao === "noticia") fez = await fluxoNoticia();
       else if (acao === "impacto") await fluxoImpacto();
       else if (acao === "blindagem") fez = await fluxoBlindagem();
       else if (acao === "obra") fez = await fluxoObra(obraId);
@@ -257,14 +257,14 @@
     });
   }
 
-  async function fluxoNoticia(reencaminhar, botAlvo) {
+  async function fluxoNoticia(botAlvo) {
     var j = atual();
     var alvo = botAlvo || await escolherAlvoHumano();
     atualizarMapa();
     if (!alvo) return false;
     painel("<h2>🗣️ " + nomeCor(j) + " quer " + alvo + '</h2><p class="dica">Notícia na mesa: debate e votação em andamento…</p>');
-    var carta = reencaminhar ? E.pegarFakeDesmentida(g) : E.comprarNoticia(g);
-    var escandalos = reencaminhar ? [] : g.blindagensCompradas.slice();
+    var carta = E.comprarNoticia(g);
+    var escandalos = g.blindagensCompradas.slice();
     if (escandalos.length) render();
 
     if (!j.bot) {
@@ -527,7 +527,7 @@
     var o = E.obra(obraId), preco = E.precoObra(g, g.vez, o);
     if (!bot) {
       var ok = await modal({
-        titulo: "🏗️ Construir obra",
+        titulo: "🏗️ Construir obra " + tipoObra(o),
         html: '<div style="max-width:300px;margin:0 auto">' + RD.obra(o) + "</div>" +
           '<p class="centro">Custo para você: <b>' + brl(preco) + "</b></p>",
         botoes: [{ txt: "Cancelar", valor: false }, { txt: "Construir", cls: "verde", valor: true }]
@@ -536,10 +536,10 @@
     }
     E.construirObra(g, obraId);
     render();
-    falar("obra");
+    falar(o.tipo === "privada" ? "obraPrivada" : "obra");
     if (bot) {
       await modal({
-        titulo: "🏗️ " + esc(atual().nome) + " construiu uma obra",
+        titulo: "🏗️ " + esc(atual().nome) + " construiu uma obra " + tipoObra(o),
         html: '<div style="max-width:300px;margin:0 auto">' + RD.obra(o) + "</div>",
         botoes: [{ txt: "Continuar", cls: "verde" }]
       });
@@ -547,19 +547,26 @@
     return true;
   }
 
-  async function fluxoLicitacao(obraId) {
+  /* rj (opcional): leilão de Recuperação Judicial { uf, devedor: dívida de proximaDivida }. O devedor não dá lance,
+     o lance abate a dívida e, sem lance, o banco arremata pelo mínimo. */
+  async function fluxoLicitacao(obraId, rj) {
     var o = E.obra(obraId), min = E.lanceMinimo(o);
     var lances = {};
-    var hs = humanos();
-    g.jogadores.forEach(function (j) { if (j.bot) lances[j.idx] = B.lance(g, j.idx, o); });
+    var devedor = rj ? rj.devedor.idx : -1;
+    var aptos = E.ativos(g).filter(function (idx) { return idx !== devedor; });
+    var hs = humanos().filter(function (j) { return j.idx !== devedor; });
+    aptos.forEach(function (idx) { if (g.jogadores[idx].bot) lances[idx] = B.lance(g, idx, o); });
+    var intro = rj
+      ? "<p><b>Recuperação Judicial:</b> " + nomeCor(g.jogadores[devedor]) + " deve " + brl(rj.devedor.valor) + " (" + esc(rj.devedor.motivo) +
+        ") e não pode pagar. Quem der o maior lance (mínimo " + brl(min) + ") fica com o contrato e a renda da obra. O lance abate a dívida e a sobra volta para o devedor, que não dá lance. Sem lance, o banco arremata pelo mínimo e o contrato é cancelado."
+      : '<p class="dica">Leilão aberto! Quem der o maior lance (mínimo ' + brl(min) + ") fica com o contrato e recebe a renda da obra.";
     await modal({
-      titulo: "🔨 Licitação: " + esc(o.nome),
+      titulo: rj ? "⚖️ Recuperação Judicial: leilão de " + esc(o.nome) : "🔨 Licitação de obra " + tipoObra(o) + ": " + esc(o.nome),
       html: '<div style="display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:14px;align-items:start">' + RD.obra(o) +
-        '<div><p class="dica">Leilão aberto! Quem der o maior lance (mínimo ' + brl(min) +
-        ") fica com o contrato e recebe a renda da obra. Bots já deram seus lances em envelope fechado.</p>" +
+        "<div>" + intro + ' Bots já deram seus lances em envelope fechado.</p>' +
         hs.map(function (j) {
           return '<label style="display:block;margin:8px 0;font-weight:800">' + esc(j.nome) + " (tem " + brl(j.dinheiro) +
-            (j.papel === "politico" ? ", paga 30% menos" : "") + ")<br>" +
+            (j.papel === "politico" ? ", paga " + Math.round(R.descontoPolitico * 100) + "% menos" : "") + ")<br>" +
             '<input type="number" step="100" min="0" value="0" data-lance="' + j.idx + '" style="font:inherit;padding:8px;border:2px solid #2a1a10;border-radius:10px;width:100%"></label>';
         }).join("") + "</div></div>",
       botoes: [{ txt: "Abrir envelopes", cls: "verde grande" }],
@@ -573,17 +580,118 @@
         };
       }
     });
+    var listaLances = "<p>" + aptos.map(function (idx) {
+      return esc(g.jogadores[idx].nome) + ": " + (lances[idx] ? brl(lances[idx]) : "sem lance");
+    }).join("<br>") + "</p>";
+    if (rj) {
+      var r = E.leiloarObra(g, rj.uf, lances);
+      render();
+      await modal({
+        titulo: r.vencedor !== null ? "🏆 Contrato leiloado!" : "🏦 O banco arrematou",
+        html: listaLances + "<p>" + (r.vencedor !== null
+          ? "<b>" + esc(g.jogadores[r.vencedor].nome) + "</b> venceu com lance de " + brl(r.lance) + " e pagou " + brl(r.custo) + ". Fica com o contrato e a renda de " + o.icone + " " + esc(o.nome) + "."
+          : "Ninguém deu lance válido. O banco arrematou por " + brl(r.lance) + ", o contrato foi cancelado e a obra continua no estado, sem renda.") + "</p>" +
+          "<p>A dívida de " + esc(g.jogadores[devedor].nome) + " caiu " + brl(r.quitado) + (r.sobra ? " e " + brl(r.sobra) + " voltaram para o devedor" : "") + ". " +
+          (r.restante ? "<b>Ainda deve " + brl(r.restante) + ".</b>" : "<b>Dívida quitada.</b>") + "</p>",
+        botoes: [{ txt: "Continuar", cls: "verde" }]
+      });
+      return;
+    }
     var venc = E.licitar(g, obraId, lances);
     render();
     await modal({
       titulo: venc ? "🏆 Contrato fechado!" : "🦗 Licitação deserta",
-      html: "<p>" + g.jogadores.map(function (j) {
-        return esc(j.nome) + ": " + (lances[j.idx] ? brl(lances[j.idx]) : "sem lance");
-      }).join("<br>") + "</p>" +
+      html: listaLances +
         (venc ? "<p><b>" + esc(g.jogadores[venc.idx].nome) + "</b> venceu e pagou " + brl(venc.custo) + ". " + o.icone + " " + esc(o.nome) + " vai sair do papel (talvez).</p>"
           : "<p>Ninguém deu lance válido. A obra continua só na maquete.</p>"),
       botoes: [{ txt: "Continuar", cls: "verde" }]
     });
+  }
+
+  /* ---------- Recuperação Judicial ---------- */
+  function escolherObraRJ(d) {
+    return modal({
+      titulo: "⚖️ Recuperação Judicial",
+      html: "<p>" + nomeCor(g.jogadores[d.idx]) + " deve <b>" + brl(d.valor) + "</b> (" + esc(d.motivo) + ") e não tem dinheiro. " +
+        "Escolha uma obra sua para leiloar. Se o lance não cobrir a dívida, outra obra vai a leilão.</p>",
+      botoes: d.obras.map(function (uf) {
+        var o = E.obra(g.obras[uf].id);
+        return { txt: o.icone + " " + esc(o.nome) + " (" + uf + ", " + tipoObra(o) + ") · preço " + brl(o.preco), cls: "bloco", valor: uf };
+      })
+    });
+  }
+
+  function escolherEstadosRJ(d) {
+    var escolhidos = [];
+    return modal({
+      titulo: "⚖️ Recuperação Judicial: entregue estados",
+      html: "<p>" + nomeCor(g.jogadores[d.idx]) + " deve <b>" + brl(d.valor) + "</b> (" + esc(d.motivo) + ") e não tem obra para leiloar. " +
+        "Cada estado entregue abate " + brl(R.valorPorEstadoRecuperacao) + " da dívida e vira neutro. Estados blindados não podem ser entregues.</p>" +
+        (d.aEntregar < d.necessarios
+          ? "<p><b>Atenção:</b> a dívida pede " + d.necessarios + " estados e só há " + d.aEntregar + " para entregar. Depois disso, se ainda sobrar dívida, o jogador é eliminado.</p>" : "") +
+        '<div class="rj-estados">' + d.estados.map(function (uf) {
+          return '<button class="btn" data-uf="' + uf + '">' + uf + " · " + esc(D.ESTADOS[uf].nome) + "</button>";
+        }).join("") + "</div>" + '<p class="centro" id="rjContagem"></p>',
+      botoes: [{ txt: "Entregar", cls: "verde grande", disabled: true }],
+      montar: function (el) {
+        var confirmar = el.querySelector(".botoes .btn"), contagem = el.querySelector("#rjContagem");
+        function atualizar() {
+          contagem.textContent = "Escolhidos " + escolhidos.length + " de " + d.aEntregar;
+          confirmar.disabled = escolhidos.length !== d.aEntregar;
+        }
+        Array.prototype.forEach.call(el.querySelectorAll("[data-uf]"), function (b) {
+          b.onclick = function () {
+            var uf = b.getAttribute("data-uf"), k = escolhidos.indexOf(uf);
+            if (k >= 0) { escolhidos.splice(k, 1); b.classList.remove("verde"); }
+            else if (escolhidos.length < d.aEntregar) { escolhidos.push(uf); b.classList.add("verde"); }
+            atualizar();
+          };
+        });
+        atualizar();
+      }
+    }).then(function () { return escolhidos; });
+  }
+
+  function avisoEliminacao(j, blindados) {
+    return modal({
+      titulo: "🚪 " + esc(j.nome) + " foi eliminado",
+      html: "<p>" + nomeCor(j) + " não conseguiu pagar a dívida nem entregando obras e estados. Agora só observa a partida: não joga, não vota e sai do ranking final.</p>" +
+        (blindados.length ? "<p>Os estados blindados (" + blindados.join(", ") + ") voltaram a ser neutros e a blindagem acabou: qualquer um pode conquistá-los.</p>" : ""),
+      botoes: [{ txt: "Continuar", cls: "verde" }]
+    });
+  }
+
+  /* Resolve a fila de dívidas, uma por vez, na ordem da mesa. Devedor humano escolhe; devedor bot usa bots.js. */
+  async function resolverDividas() {
+    var houve = false;
+    for (var d = E.proximaDivida(g); d && !g.fim; d = E.proximaDivida(g)) {
+      houve = true;
+      var j = g.jogadores[d.idx];
+      var blindados = E.estadosDe(g, d.idx).filter(function (uf) { return g.blindados[uf]; });
+      if (!j.bot) await passarPara(j, "Você não tem dinheiro para pagar tudo: a Recuperação Judicial decide o que fazer com a dívida.");
+      if (d.etapa === "obra") {
+        var uf = j.bot ? B.obraParaLeiloar(g, d.idx, d.obras) : await escolherObraRJ(d);
+        await fluxoLicitacao(g.obras[uf].id, { uf: uf, devedor: d });
+      } else if (d.etapa === "estado") {
+        var ufs;
+        if (j.bot) {
+          ufs = B.estadosParaEntregar(g, d.idx, d.estados, d.aEntregar);
+          await modal({
+            titulo: "⚖️ Recuperação Judicial: " + esc(j.nome),
+            html: "<p>" + nomeCor(j) + " deve " + brl(d.valor) + " (" + esc(d.motivo) + "), não tem obras e entrega " + ufs.join(", ") + ". Os estados viram neutros.</p>",
+            botoes: [{ txt: "Continuar", cls: "verde" }]
+          });
+        } else ufs = await escolherEstadosRJ(d);
+        var res = E.entregarEstados(g, ufs);
+        render();
+        if (res.eliminado) await avisoEliminacao(j, blindados);
+      } else {
+        E.eliminarDevedor(g);
+        render();
+        await avisoEliminacao(j, blindados);
+      }
+    }
+    return houve;
   }
 
   /* ---------- Turno do bot ---------- */
@@ -592,7 +700,7 @@
     painel("<h2>🤖 Vez de " + nomeCor(j) + '</h2><p class="dica">O bot está pensando…</p>');
     await sleep(900);
     var a = B.escolherAcao(g, g.vez);
-    if (a.acao === "noticia" || a.acao === "reencaminhar") await fluxoNoticia(a.acao === "reencaminhar", B.escolherAlvo(g, g.vez));
+    if (a.acao === "noticia") await fluxoNoticia(B.escolherAlvo(g, g.vez));
     else if (a.acao === "impacto") await fluxoImpacto();
     else if (a.acao === "blindagem") await fluxoBlindagem(a.uf);
     else if (a.acao === "obra") await fluxoObra(a.obra, true);
@@ -602,6 +710,9 @@
 
   /* ---------- Fim de ação / turno ---------- */
   async function fimDaAcao() {
+    var houveRJ = await resolverDividas();
+    // o aparelho passou pelos devedores: volta para quem joga antes de passar a vez
+    if (houveRJ && !g.fim && !atual().eliminado) await passarPara(atual(), "Sua jogada terminou: confira o resultado e passe a vez.");
     E.encerrarTurno(g);
     render();
     if (g.fim) return telaFinal();
@@ -623,6 +734,7 @@
     var f = g.fim, s = g.stats;
     var titulo = f.tipo === "termometro" ? "🔥 O Brasil polarizou. Todo mundo perdeu!"
       : f.tipo === "objetivo" ? "🏆 " + esc(g.jogadores[f.vencedor].nome) + " cumpriu o objetivo secreto!"
+      : f.tipo === "ultimo" ? "🏆 " + esc(g.jogadores[f.vencedor].nome) + " é o último jogador ativo e venceu!"
       : "⏱️ Fim das rodadas: " + esc(g.jogadores[f.vencedor].nome) + " venceu com mais estados!";
     var totalFakes = s.fakesAcreditadas + s.fakesDesmentidas;
     painel('<h2>Fim de jogo</h2><div class="acoes"><button class="btn verde bloco" onclick="location.reload()">🔄 Nova partida</button></div>');
@@ -637,6 +749,9 @@
         "<div><b>" + s.fakesDesmentidas + "</b>fakes desmentidas</div>" +
         "<div><b>" + s.fatosDuvidados + "</b>votos duvidando de FATO</div>" +
         "<div><b>" + s.blindagens + "</b>estados blindados</div>" +
+        "<div><b>" + s.recuperacoes + "</b>Recuperações Judiciais</div>" +
+        "<div><b>" + s.estadosPerdidos + "</b>estados entregues à dívida</div>" +
+        "<div><b>" + s.eliminacoes + "</b>jogadores eliminados</div>" +
         "<div><b>" + g.termometro + "/" + R.termometroMax + "</b>polarização final</div></div>" +
         '<p class="dica">O algoritmo do jogo só olhava a votação: quem convencia mais, conquistava, fosse verdade ou não. É assim que bolhas e fake news se alimentam.</p>' +
         "<h3 style='font-family:var(--display);font-weight:400;margin:10px 0 4px'>🗞️ Tudo o que circulou</h3>" +

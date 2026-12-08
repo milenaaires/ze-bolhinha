@@ -19,7 +19,7 @@ Não precisa instalar nada. Dê duplo clique nos arquivos:
 - **O algoritmo impulsiona o que a maioria acredita.** Se a maioria acreditar, você conquista o estado, seja a notícia verdadeira ou falsa.
 - Quando uma fake engana a mesa, o **termômetro de polarização** sobe: 1 ponto se só a maioria acreditou e 2 se todos acreditaram. Empate na votação (FATO ou FAKE) também sobe 1. Se ele chegar a 10, **todo mundo perde**.
 - Misturadas às notícias há 10 cartas de **escândalo (blindagem)**, 1 para cada 9 notícias. Quem tira guarda na mão e, num turno seguinte, pode blindar um estado seu para sempre. Em troca, o termômetro sobe **2** para todo mundo.
-- Também há fatos históricos absurdos e reais (Jânio e o biquíni, o rinoceronte Cacareco), obras públicas e licitações.
+- Também há fatos históricos absurdos e reais (Jânio e o biquíni, o rinoceronte Cacareco), obras (públicas e de investimento privado) e licitações.
 
 ## Conteúdo e fontes
 
@@ -44,11 +44,13 @@ js/render.js        desenho das cartas (tela e impressão)
 js/art.js           ilustrações em SVG (Zé Bolhinha caramelo, lobo-guará, óculos)
 js/mapa-brasil.js   contornos dos estados
 tests/simular.js    simula partidas só com bots
+tests/termometro.js regras do termômetro de polarização
+tests/poderes.js    poderes dos personagens
 ```
 
 Para mudar valores (dinheiro inicial, multas, tamanho do termômetro, número de rodadas), edite `REGRAS` em `js/data.js`.
 
-Para testar o equilíbrio do jogo, rode `node tests/simular.js 500`. Ele mostra como as partidas terminam e quais objetivos vencem mais.
+Para testar o equilíbrio do jogo, rode `node tests/simular.js 500`. Ele mostra como as partidas terminam e quais objetivos vencem mais. Para conferir as regras, rode `node tests/termometro.js` e `node tests/poderes.js`.
 
 ## Créditos
 

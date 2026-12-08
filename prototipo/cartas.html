@@ -114,7 +114,7 @@
     });
     var po = D.PAPEIS.map(RD.papel).concat(D.OBJETIVOS.map(RD.objetivo));
     lotes(po, 9).forEach(function (l, k) { folha("papeis", "Papéis e objetivos " + (k + 1), grade(l)); });
-    lotes(D.OBRAS.map(RD.obra), 9).forEach(function (l, k) { folha("obras", "Obras públicas " + (k + 1), grade(l)); });
+    lotes(D.OBRAS.map(RD.obra), 9).forEach(function (l, k) { folha("obras", "Obras " + (k + 1), grade(l)); });
 
     var notas = []; for (var i = 0; i < 12; i++) notas.push(A.nota200(false));
     folha("dinheiro", "Dinheiro (imprima 2 ou 3 vezes)", '<div class="grade-notas">' + notas.join("") + "</div>");
