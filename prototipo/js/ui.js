@@ -185,9 +185,6 @@
       html += '<button class="btn roxo bloco" data-a="blindagem">Usar blindagem <small>— um estado seu fica imune · polarização +' +
         R.blindagemTermometro + "</small></button>";
     }
-    if (E.podeReencaminhar(g, g.vez)) {
-      html += '<button class="btn rosa bloco" data-a="reencaminhar">Reencaminhar fake desmentida <small>(' + g.fakesDesmentidas.length + " no descarte)</small></button>";
-    }
     html += '<button class="btn azul bloco" data-a="impacto">Carta de impacto <small>— um fato absurdo mexe na economia</small></button>';
     if (obras.length) {
       obras.forEach(function (o) {
@@ -214,7 +211,7 @@
     try {
       if (acao === "objetivo") { await verObjetivo(atual()); ocupado = false; return; }
       var fez = true;
-      if (acao === "noticia" || acao === "reencaminhar") fez = await fluxoNoticia(acao === "reencaminhar");
+      if (acao === "noticia") fez = await fluxoNoticia();
       else if (acao === "impacto") await fluxoImpacto();
       else if (acao === "blindagem") fez = await fluxoBlindagem();
       else if (acao === "obra") fez = await fluxoObra(obraId);
@@ -260,14 +257,14 @@
     });
   }
 
-  async function fluxoNoticia(reencaminhar, botAlvo) {
+  async function fluxoNoticia(botAlvo) {
     var j = atual();
     var alvo = botAlvo || await escolherAlvoHumano();
     atualizarMapa();
     if (!alvo) return false;
     painel("<h2>🗣️ " + nomeCor(j) + " quer " + alvo + '</h2><p class="dica">Notícia na mesa: debate e votação em andamento…</p>');
-    var carta = reencaminhar ? E.pegarFakeDesmentida(g) : E.comprarNoticia(g);
-    var escandalos = reencaminhar ? [] : g.blindagensCompradas.slice();
+    var carta = E.comprarNoticia(g);
+    var escandalos = g.blindagensCompradas.slice();
     if (escandalos.length) render();
 
     if (!j.bot) {
@@ -349,7 +346,7 @@
       titulo: "🗳️ Voto de " + esc(j.nome),
       html: '<div style="max-width:420px;margin:0 auto">' + cartaNaMesa(carta, alvo, atual()) + "</div>" +
         (g.dono[alvo] === j.idx ? '<p class="centro"><b>⚠️ ' + alvo + " é seu!</b> Se a mesa acreditar, você perde o estado.</p>" : "") +
-        '<p class="centro dica">Acreditou? Se for FAKE e a maioria acreditar, o termômetro sobe 1; se todos acreditarem, sobe 2. Se for FATO e você duvidar, paga ' +
+        '<p class="centro dica">Acreditou? Se for FAKE e a maioria acreditar, o termômetro sobe 1; se todos acreditarem, sobe 2. Empate também sobe 1. Se for FATO e você duvidar, paga ' +
         brl(R.multaNegacionismo) + " de multa.</p>" +
         '<div id="espiada"></div>' +
         (podeEspiar ? '<div class="centro"><button class="btn" id="btnEspiar">📰 Jornalista: espiar a fonte (' + brl(R.custoEspiar) + ")</button></div>" : ""),
@@ -385,6 +382,8 @@
       : "📉 <b>Não engajou.</b> " + res.alvo + " continua como estava.");
     if (carta.tipo === "FAKE" && res.impulsionou) linhas.push("🌡️ Era FAKE e colou: a polarização subiu <b>+" + res.termometro + "</b>" +
       (res.unanime ? " porque todos acreditaram" : "") + ", para <b>" + g.termometro + "/" + R.termometroMax + "</b>.");
+    if (res.empate) linhas.push("🌡️ <b>Empate:</b> a mesa rachou e a polarização subiu <b>+" + res.termometro + "</b>, para <b>" +
+      g.termometro + "/" + R.termometroMax + "</b>.");
     res.multas.forEach(function (m) {
       linhas.push("💸 " + esc(g.jogadores[m.idx].nome) + " pagou " + brl(m.valor) + " (" + m.motivo + ").");
     });
@@ -504,7 +503,7 @@
         "<div>" + intro + ' Bots já deram seus lances em envelope fechado.</p>' +
         hs.map(function (j) {
           return '<label style="display:block;margin:8px 0;font-weight:800">' + esc(j.nome) + " (tem " + brl(j.dinheiro) +
-            (j.papel === "politico" ? ", paga 30% menos" : "") + ")<br>" +
+            (j.papel === "politico" ? ", paga " + Math.round(R.descontoPolitico * 100) + "% menos" : "") + ")<br>" +
             '<input type="number" step="100" min="0" value="0" data-lance="' + j.idx + '" style="font:inherit;padding:8px;border:2px solid #2a1a10;border-radius:10px;width:100%"></label>';
         }).join("") + "</div></div>",
       botoes: [{ txt: "Abrir envelopes", cls: "verde grande" }],
@@ -638,7 +637,7 @@
     painel("<h2>🤖 Vez de " + nomeCor(j) + '</h2><p class="dica">O bot está pensando…</p>');
     await sleep(900);
     var a = B.escolherAcao(g, g.vez);
-    if (a.acao === "noticia" || a.acao === "reencaminhar") await fluxoNoticia(a.acao === "reencaminhar", B.escolherAlvo(g, g.vez));
+    if (a.acao === "noticia") await fluxoNoticia(B.escolherAlvo(g, g.vez));
     else if (a.acao === "impacto") await fluxoImpacto();
     else if (a.acao === "blindagem") await fluxoBlindagem(a.uf);
     else if (a.acao === "obra") await fluxoObra(a.obra, true);

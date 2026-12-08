@@ -116,12 +116,12 @@ caso("AE3: licitação de obra privada vencida por outro jogador dá o contrato 
   assert.strictEqual(E.progressoObjetivo(g, 1), "3/4");
 });
 
-caso("Político paga 30% a menos ao construir obra privada", () => {
+caso("Político paga 50% a menos ao construir obra privada", () => {
   const g = mesa(3);
   g.jogadores[0].papel = "politico";
   g.jogadores[0].dinheiro = 5000;
   dar(g, "MT", 0);
-  assert.strictEqual(E.construirObra(g, "ferrovia"), Math.round(900 * 0.7));
+  assert.strictEqual(E.construirObra(g, "ferrovia"), 450);
 });
 
 caso("bot com objetivo de obras, com uma pública e uma privada à mão, nunca gasta a ação na privada", () => {

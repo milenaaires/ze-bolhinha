@@ -38,8 +38,8 @@ for (let s = 0; s < N; s++) {
     if (++guard > 1000) throw new Error("partida não terminou, seed " + (s + 1));
     const i = g.vez, a = B.escolherAcao(g, i);
     acoes[a.acao] = (acoes[a.acao] || 0) + 1;
-    if (a.acao === "noticia" || a.acao === "reencaminhar") {
-      const carta = a.acao === "noticia" ? E.comprarNoticia(g) : E.pegarFakeDesmentida(g);
+    if (a.acao === "noticia") {
+      const carta = E.comprarNoticia(g);
       const alvo = B.escolherAlvo(g, i);
       if (!alvo) throw new Error("sem alvo");
       const votos = {};

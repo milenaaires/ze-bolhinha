@@ -180,15 +180,6 @@
       R.blindagemTermometro + " e foi para " + g.termometro + ".");
     return carta;
   }
-  function podeReencaminhar(g, i) {
-    return jogador(g, i).papel === "tiodozap" && g.fakesDesmentidas.length > 0;
-  }
-  function pegarFakeDesmentida(g) {
-    var c = g.fakesDesmentidas.pop();
-    c = Object.assign({}, c, { reencaminhada: true });
-    return c;
-  }
-
   function quemVota(g, apresentador) {
     return ativos(g).filter(function (idx) { return idx !== apresentador; });
   }
@@ -210,15 +201,21 @@
     var eleitores = quemVota(g, ap);
     eleitores.forEach(function (i) { if (votos[i]) acredito++; else duvido++; });
     var extras = [];
-    if (jAp.papel === "influencer") { acredito++; extras.push("+1 dos seguidores do Influencer"); }
+    // Influencer, Tio do Zap e Jornalista só somam +1 quando tentam tomar estado de outro jogador.
+    if (g.dono[alvo] !== null && g.dono[alvo] !== ap) {
+      if (jAp.papel === "influencer") { acredito++; extras.push("+1 dos seguidores do Influencer"); }
+      if (jAp.papel === "tiodozap" && carta.tipo === "FAKE") { acredito++; extras.push("+1 do grupo da família do Tio do Zap"); }
+      if (jAp.papel === "jornalista" && carta.tipo === "FATO") { acredito++; extras.push("+1 da credibilidade do Jornalista"); }
+    }
     if (tipoObraEm(g, alvo) === "publica" && g.dono[alvo] !== null && g.dono[alvo] !== ap) {
       duvido++; extras.push("+1 de defesa da obra em " + alvo);
     }
     var impulsionou = acredito > duvido;
+    var empate = acredito === duvido;
     var unanime = impulsionou && eleitores.every(function (i) { return votos[i]; });
     var fake = carta.tipo === "FAKE";
     var res = { carta: carta, alvo: alvo, acredito: acredito, duvido: duvido, extras: extras,
-      impulsionou: impulsionou, unanime: unanime, conquistas: [], multas: [], bonus: [], termometro: 0 };
+      impulsionou: impulsionou, unanime: unanime, empate: empate, conquistas: [], multas: [], bonus: [], termometro: 0 };
 
     var donoAnterior = g.dono[alvo];
     if (impulsionou) {
@@ -253,7 +250,10 @@
         registrar(g, "Era FAKE e foi desmentida. " + jAp.nome + " pagou " + brl(m) + " de multa.");
       }
       eleitores.forEach(function (i) {
-        if (!votos[i] && jogador(g, i).papel === "checadora") {
+        // Checadora: só ganha quando a maioria acreditou na FAKE, e no máximo 1 vez por rodada.
+        var ch = jogador(g, i);
+        if (!votos[i] && ch.papel === "checadora" && impulsionou && ch.rodadaBonusChecadora !== g.rodada) {
+          ch.rodadaBonusChecadora = g.rodada;
           receber(g, i, R.bonusChecadora);
           res.bonus.push({ idx: i, valor: R.bonusChecadora });
           registrar(g, jogador(g, i).nome + " (Checadora) ganhou " + brl(R.bonusChecadora) + " por duvidar certo.");
@@ -274,10 +274,18 @@
       }
     }
 
+    if (empate) {
+      var antesEmpate = g.termometro;
+      g.termometro = Math.min(R.termometroMax, antesEmpate + R.empateTermometro);
+      res.termometro += g.termometro - antesEmpate;
+      registrar(g, "Empate: a mesa rachou e o termômetro de polarização subiu " + (g.termometro - antesEmpate) +
+        " (agora " + g.termometro + "/" + R.termometroMax + ").");
+    }
+
     g.stats.historico.push({ rodada: g.rodada, apresentador: ap, carta: carta, impulsionou: impulsionou,
       acredito: acredito, duvido: duvido });
     if (fake && !impulsionou) g.fakesDesmentidas.push(carta);
-    else if (!carta.reencaminhada) g.descarteNoticias.push(carta);
+    else g.descarteNoticias.push(carta);
     return res;
   }
 
@@ -570,7 +578,7 @@
 
   root.ZB_ENGINE = {
     novoJogo: novoJogo, alvosValidos: alvosValidos, comprarNoticia: comprarNoticia,
-    podeReencaminhar: podeReencaminhar, estadosBlindaveis: estadosBlindaveis, podeBlindar: podeBlindar, usarBlindagem: usarBlindagem, pegarFakeDesmentida: pegarFakeDesmentida, quemVota: quemVota,
+    estadosBlindaveis: estadosBlindaveis, podeBlindar: podeBlindar, usarBlindagem: usarBlindagem, quemVota: quemVota,
     espiar: espiar, resolverNoticia: resolverNoticia, comprarImpacto: comprarImpacto, aplicarImpacto: aplicarImpacto,
     obrasDisponiveis: obrasDisponiveis, precoObra: precoObra, construirObra: construirObra, lanceMinimo: lanceMinimo,
     licitar: licitar, cumpriuObjetivo: cumpriuObjetivo, progressoObjetivo: progressoObjetivo,

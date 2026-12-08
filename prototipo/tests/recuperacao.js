@@ -106,9 +106,9 @@ caso("lance vencedor do Político: o devedor recebe a sobra calculada sobre o la
   dar(g, "RJ", 0, "ponte");
   jogar(g, FAKE, "PE", [false, false]);
   const r = E.leiloarObra(g, "RJ", { 1: 500 });
-  assert.strictEqual(r.custo, 350);
-  assert.strictEqual(g.jogadores[1].dinheiro, 650);
-  assert.strictEqual(g.jogadores[0].dinheiro, 350, "500 de lance menos 150 de dívida, e não 350 menos 150");
+  assert.strictEqual(r.custo, 250);
+  assert.strictEqual(g.jogadores[1].dinheiro, 750);
+  assert.strictEqual(g.jogadores[0].dinheiro, 350, "500 de lance menos 150 de dívida, e não 250 (o que o vencedor pagou) menos 150");
 });
 
 caso("dívida maior que o primeiro lance: a segunda e a terceira obra vão a leilão e a fila só esvazia quando a soma cobre", () => {

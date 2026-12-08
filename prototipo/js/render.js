@@ -38,6 +38,7 @@
       '<div class="cab"><span>CHECAGEM</span><span>' + (c.ano ? esc(c.ano) : "") + '</span></div>' +
       '<div class="corpo">' +
       '<div><span class="carimbo ' + c.tipo + '">' + c.tipo + '</span></div>' +
+      (c.inventada ? '<div class="selo-inventada">boato criado para o jogo</div>' : "") +
       '<div class="explica">' + esc(c.explicacao) + '</div>' +
       '<div class="fonte">Fonte: ' + (c.fonte_url
         ? '<a href="' + esc(c.fonte_url) + '" target="_blank" rel="noopener">' + esc(c.fonte_nome || c.fonte_url) + "</a>"
