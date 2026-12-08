@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="css/style.css">
   <style>
     @page { size: A4; margin: 0; }
-    .barra-imp { position: sticky; top: 0; z-index: 5; background: var(--papel); border-bottom: 2.5px solid var(--borda); padding: 10px 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .barra-imp { position: sticky; top: 10px; z-index: 5; margin: 10px clamp(10px, 2vw, 28px) 0; padding: 10px 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .barra-imp label { font-weight: 800; font-size: 14px; display: inline-flex; gap: 4px; align-items: center; }
     .folhas { display: grid; gap: 18px; justify-content: center; padding: 18px 8px; }
     .folha { width: 210mm; height: 297mm; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.25); padding: 10mm; position: relative; overflow: hidden; }
@@ -58,7 +58,7 @@
   </style>
 </head>
 <body>
-  <div class="barra-imp">
+  <div class="barra-imp vidro">
     <button class="btn verde" onclick="window.print()">Imprimir</button>
     <span class="dica">Imprimir:</span>
     <label><input type="checkbox" data-sec="noticias" checked> Notícias (frente e verso)</label>

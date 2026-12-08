@@ -33,7 +33,7 @@ O jogo torna visível uma dinâmica conhecida dos feeds: o que convence e engaja
 | **Mapa do Brasil** | Acompanhar quem domina os 27 estados e quais territórios estão em disputa. |
 | **Cartas de notícia** | Apresentar manchetes inspiradas em fatos e boatos; no verso há checagem e fonte. |
 | **Papéis públicos** | Dar habilidades diferentes, como Influencer, Jornalista, Empresário e Checadora. |
-| **Objetivos secretos** | Criar condições individuais de vitória que os outros não conhecem. |
+| **Objetivos secretos** | Criar condições individuais de vitória que os outros não conhecem. No protótipo digital, o objetivo, o progresso, a habilidade e o dinheiro de quem joga ficam num painel próprio, que só aparece na vez dessa pessoa. |
 | **Cartas de impacto** | Aplicar eventos históricos que mexem com dinheiro, território ou polarização. |
 | **Obras e licitações** | Todo estado tem uma obra. Todas rendem dinheiro, mas só a obra pública defende o estado e conta para o objetivo de obras. |
 | **Recuperação Judicial** | Quem não consegue pagar uma multa ou um impacto tem as obras leiloadas, depois entrega estados (um a cada R$ 200) e, se nem isso fechar a conta, é eliminado. |

@@ -1,6 +1,6 @@
 /* Zé Bolhinha — interface do jogo (passa-e-joga + bots). */
 (function () {
-  var D = window.ZB_DATA, E = window.ZB_ENGINE, B = window.ZB_BOTS, A = window.ZB_ART, RD = window.ZB_RENDER;
+  var D = window.ZB_DATA, E = window.ZB_ENGINE, B = window.ZB_BOTS, A = window.ZB_ART, RD = window.ZB_RENDER, P = window.ZB_PAINEL;
   var R = D.REGRAS, esc = RD.esc, brl = RD.brl;
   var g = null;
   var escolhaAlvo = null; // { alvos: [], resolver }
@@ -61,11 +61,16 @@
   }
   function passarPara(j, motivo) {
     if (humanos().length < 2 || j.bot) return Promise.resolve();
+    vistaPrivada = false; // o painel de quem joga some antes de o aparelho mudar de mão
+    renderBolha();
+    atualizarMapa();
     return modal({
       titulo: "Passe o aparelho",
       html: '<p class="centro" style="font-size:20px">Entregue para ' + nomeCor(j) + ".</p>" +
         '<p class="centro dica">' + (motivo || "Os outros, nada de espiar!") + "</p>",
       botoes: [{ txt: "Sou " + esc(j.nome) + ", pode mostrar", cls: "verde grande" }]
+    }).then(function () {
+      if (j.idx === g.vez) { vistaPrivada = true; renderBolha(); atualizarMapa(); }
     });
   }
 
@@ -116,6 +121,28 @@
     var gPops = document.createElementNS(ns, "g");
     gPops.setAttribute("class", "pops");
     svg.appendChild(gPops);
+    new ResizeObserver(posicionarSobreMapa).observe(document.querySelector(".palco"));
+  }
+
+  /* A bolha e o narrador flutuam sobre as partes vazias do mapa: a bolha no canto de baixo à esquerda
+     (Bolívia e Paraguai: x até 240 e y a partir de 367, no sistema do mapa) e o narrador no oceano, embaixo à direita
+     (x a partir de 413 e y a partir de 488). Sem espaço para a bolha aberta, ela começa encolhida. */
+  var VAZIO_BOLHA = { x1: 240, y0: 367 }, VAZIO_NARRADOR = { x0: 413, y0: 488 };
+  var bolhaApertada = false;
+  function posicionarSobreMapa() {
+    var svg = document.querySelector("svg.mapa"), palco = document.querySelector(".palco");
+    if (!svg || !palco) return;
+    if (window.matchMedia("(max-width: 960px)").matches) { palco.removeAttribute("style"); bolhaApertada = false; return; }
+    var ctm = svg.getScreenCTM(), r = palco.getBoundingClientRect();
+    function ponto(x, y) { var pt = svg.createSVGPoint(); pt.x = x; pt.y = y; return pt.matrixTransform(ctm); }
+    var cantoBolha = ponto(VAZIO_BOLHA.x1, VAZIO_BOLHA.y0), fundo = ponto(0, 639).y, narr = ponto(VAZIO_NARRADOR.x0, VAZIO_NARRADOR.y0);
+    var larg = Math.round(cantoBolha.x - r.left - 20), alt = Math.round(fundo - cantoBolha.y - 8);
+    palco.style.setProperty("--bolha-larg", Math.max(larg, 200) + "px");
+    palco.style.setProperty("--bolha-alt", Math.max(alt, 160) + "px");
+    palco.style.setProperty("--mapa-base", Math.round(r.bottom - fundo) + "px");
+    palco.style.setProperty("--narrador-larg", Math.round(r.right - narr.x - 20) + "px");
+    var apertada = larg < 280 || alt < 220;
+    if (apertada !== bolhaApertada) { bolhaApertada = apertada; if (g) renderBolha(); }
   }
 
   /* ---------- Renda (#48) ---------- */
@@ -145,32 +172,61 @@
     ganhoNoSaldo = { idx: det.idx, valor: det.total, ate: Date.now() + DURACAO_POP };
     render();
   }
-  /* Lucro ou prejuízo na rodada, com o extrato no título: "Renda +R$ 500 · Fake desmentida −R$ 200". */
-  function chipBalanco(j) {
-    var b = E.balancoDaRodada(g, j.idx);
-    if (!b.itens.length) return "";
-    var porMotivo = {}, ordem = [];
-    b.itens.forEach(function (m) {
-      if (!(m.motivo in porMotivo)) { porMotivo[m.motivo] = 0; ordem.push(m.motivo); }
-      porMotivo[m.motivo] += m.valor;
-    });
-    var titulo = "Na rodada: " + ordem.map(function (k) {
-      return k.charAt(0).toUpperCase() + k.slice(1) + " " + (porMotivo[k] < 0 ? "−" : "+") + brl(Math.abs(porMotivo[k]));
-    }).join(" · ");
-    var cls = b.total > 0 ? "pos" : b.total < 0 ? "neg" : "";
-    return '<span class="balanco ' + cls + '" title="' + esc(titulo) + '">' + (b.total > 0 ? "+" : b.total < 0 ? "−" : "±") +
-      brl(Math.abs(b.total)).replace("R$ ", "") + "</span>";
+
+  /* ---------- Bolha do jogador (#54) ----------
+     O painel com objetivo, progresso, habilidade e dinheiro. O objetivo é secreto: com mais de uma pessoa na mesa,
+     a bolha só aparece para quem está na vez, depois de confirmar que pegou o aparelho, e some antes de o aparelho
+     mudar de mão. Com uma pessoa só (o resto bots), a bolha dela fica sempre à vista. */
+  var vistaPrivada = false;
+  var feitos = {}; // feitos[idx] = o último feito do jogador, mostrado na mesa
+  function feito(idx, texto) { feitos[idx] = texto; }
+  var prefs = { minimizada: false, noMapa: false, habilidade: false };
+  try { Object.assign(prefs, JSON.parse(localStorage.getItem("zb-bolha") || "{}")); } catch (e) { /* sem armazenamento: usa o padrão */ }
+  function salvarPrefs() { try { localStorage.setItem("zb-bolha", JSON.stringify(prefs)); } catch (e) { /* ignora */ } }
+
+  function donoDaBolha() {
+    if (!g) return null;
+    var hs = humanos();
+    if (hs.length === 1) return hs[0].idx;
+    if (g.fim || !vistaPrivada || atual().bot || atual().eliminado) return null;
+    return g.vez;
   }
-  function flutuanteDoSaldo(j) {
-    if (!ganhoNoSaldo || ganhoNoSaldo.idx !== j.idx) return "";
-    var falta = ganhoNoSaldo.ate - Date.now();
-    if (falta <= 0) { ganhoNoSaldo = null; return ""; }
-    return '<span class="ganho" aria-hidden="true" style="animation-delay:' + (falta - DURACAO_POP) + 'ms">+' + brl(ganhoNoSaldo.valor) + "</span>";
+  function renderBolha() {
+    var el = $("bolha"), i = donoDaBolha();
+    document.body.classList.toggle("com-bolha", i !== null);
+    if (i === null) { el.hidden = true; el.innerHTML = ""; return; }
+    // encolhe enquanto escolhe um estado no mapa (para não cobrir o alvo) e quando a tela não tem espaço vazio para ela
+    var minimizada = prefs.minimizada || !!escolhaAlvo || (bolhaApertada && !prefs.abertaMesmoApertada);
+    el.hidden = false;
+    el.classList.toggle("minimizada", minimizada);
+    el.innerHTML = P.bolha(g, i, { privada: humanos().length > 1, minimizada: minimizada, noMapa: prefs.noMapa, habilidade: prefs.habilidade });
+  }
+  function ligarBolha() {
+    var el = $("bolha");
+    el.addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-bolha]");
+      if (!b) return;
+      var a = b.getAttribute("data-bolha");
+      if (a === "minimizar") { prefs.minimizada = true; prefs.abertaMesmoApertada = false; }
+      else if (a === "abrir") { prefs.minimizada = false; prefs.abertaMesmoApertada = bolhaApertada; }
+      else if (a === "mapa") prefs.noMapa = !prefs.noMapa;
+      salvarPrefs();
+      renderBolha();
+      atualizarMapa();
+      var foco = el.querySelector('[data-bolha="' + (a === "minimizar" ? "abrir" : a === "abrir" ? "minimizar" : a) + '"]');
+      if (foco) foco.focus();
+    });
+    el.addEventListener("toggle", function (ev) {
+      if (ev.target.classList.contains("bolha-habilidade")) { prefs.habilidade = ev.target.open; salvarPrefs(); }
+    }, true);
   }
   function atualizarMapa() {
     var svg = document.querySelector("svg.mapa");
     if (!svg) return;
+    var donoBolha = donoDaBolha();
+    var objetivoNoMapa = donoBolha !== null && prefs.noMapa ? P.estadosDoObjetivo(g, donoBolha) : [];
     svg.classList.toggle("escolhendo", !!escolhaAlvo);
+    svg.classList.toggle("com-objetivo", objetivoNoMapa.length > 0);
     Object.keys(g.dono).forEach(function (uf) {
       var d = g.dono[uf];
       var p = svg.querySelector('path[data-uf="' + uf + '"]');
@@ -185,15 +241,21 @@
       var tipoObra = E.tipoObraEm(g, uf);
       selo.querySelector(".obra-ic").textContent = tipoObra === "publica" ? "O" : tipoObra === "privada" ? "P" : "";
       selo.querySelector(".blind-ic").textContent = g.blindados[uf] ? "B" : "";
+      var doObjetivo = objetivoNoMapa.indexOf(uf) >= 0;
+      p.classList.toggle("objetivo", doObjetivo);
+      selo.classList.toggle("objetivo", doObjetivo);
     });
     $("legenda").innerHTML = g.jogadores.map(function (j) {
       return '<span><i style="background:' + j.cor + '"></i>' + esc(j.nome) + " (" + E.estadosDe(g, j.idx).length + ")</span>";
-    }).join("") + '<span><i style="background:#d7d5cb"></i>Neutro</span><span>O · obra pública</span><span>P · obra privada</span><span>B · blindado</span>';
+    }).join("") + '<span><i style="background:#d7d5cb"></i>Neutro</span><span><b class="lg-ic">O</b> obra pública</span>' +
+      '<span><b class="lg-ic">P</b> obra privada</span><span><b class="lg-ic">B</b> blindado</span>' +
+      (objetivoNoMapa.length ? '<span><i style="background:transparent;outline:2px dashed var(--amarelo-escuro);outline-offset:-2px"></i>seu objetivo</span>' : "");
   }
   function cliqueUF(uf) {
     if (!escolhaAlvo || escolhaAlvo.alvos.indexOf(uf) < 0) return;
     var r = escolhaAlvo.resolver;
     escolhaAlvo = null;
+    renderBolha();
     r(uf);
   }
 
@@ -208,17 +270,12 @@
     $("termoBarra").innerHTML = barra;
     $("termoNum").textContent = g.termometro + "/" + R.termometroMax;
 
-    $("jogadores").innerHTML = g.jogadores.map(function (j) {
-      var p = E.papel(j.papel);
-      return '<div class="jogador' + (j.idx === g.vez && !g.fim ? " vez" : "") + (j.eliminado ? " eliminado" : "") + '" data-idx="' + j.idx + '">' +
-        '<span class="cor" style="background:' + j.cor + '"></span>' +
-        '<div><div class="nome">' + esc(j.nome) + (j.bot ? '<span class="tag bot">bot</span>' : "") +
-        (j.eliminado ? '<span class="tag eliminado">eliminado</span>' : j.idx === g.vez && !g.fim ? '<span class="tag">vez</span>' : "") + "</div>" +
-        '<div class="meta">' + A.ICONES_PAPEL[p.id] + " " + p.nome + " · " + E.estadosDe(g, j.idx).length + " estados · " +
-        E.contratosDe(g, j.idx) + " obras (" + E.contratosPublicosDe(g, j.idx) + " públicas)" +
-        (j.blindagens.length ? ' · <span title="Cartas de blindagem na mão">Blindagens: ' + j.blindagens.length + "</span>" : "") + "</div></div>" +
-        '<div class="grana" title="Dinheiro">' + brl(j.dinheiro) + flutuanteDoSaldo(j) + (j.eliminado ? "" : chipBalanco(j)) + "</div></div>";
-    }).join("");
+    var ganho = null;
+    if (ganhoNoSaldo && ganhoNoSaldo.ate > Date.now()) {
+      ganho = { idx: ganhoNoSaldo.idx, valor: ganhoNoSaldo.valor, atraso: ganhoNoSaldo.ate - Date.now() - DURACAO_POP };
+    } else ganhoNoSaldo = null;
+    $("jogadores").innerHTML = P.mesa(g, { feitos: feitos, ganho: ganho });
+    renderBolha();
 
     $("log").innerHTML = g.log.slice(-40).reverse().map(function (l) {
       return "<li><small>R" + l.rodada + "</small> " + esc(semEmoji(l.texto)) + "</li>";
@@ -230,6 +287,8 @@
 
   function painelHumano() {
     var j = atual();
+    vistaPrivada = true;
+    renderBolha();
     var obras = E.obrasDisponiveis(g, g.vez);
     var html = '<h2>Vez de ' + nomeCor(j) + "</h2>" +
       '<p class="dica recibo">Renda <b>+' + brl(g.rendaDoTurno) + "</b>: " + esc(E.descreverRenda(g.rendaDetalhe)) + ".</p>" +
@@ -253,7 +312,7 @@
     } else {
       html += '<p class="dica">Nenhuma obra disponível nos seus estados.</p>';
     }
-    html += '<button class="btn bloco" data-a="objetivo">Ver meu objetivo secreto</button></div>';
+    html += "</div>";
     painel(html);
     Array.prototype.forEach.call(document.querySelectorAll("#painelAcoes [data-a]"), function (b) {
       b.onclick = function () { executar(b.getAttribute("data-a"), b.getAttribute("data-o")); };
@@ -265,7 +324,6 @@
     if (ocupado) return;
     ocupado = true;
     try {
-      if (acao === "objetivo") { await verObjetivo(atual()); ocupado = false; return; }
       var fez = true;
       if (acao === "noticia") fez = await fluxoNoticia();
       else if (acao === "impacto") await fluxoImpacto();
@@ -283,21 +341,12 @@
     }
   }
 
-  function verObjetivo(j) {
-    var o = E.objetivo(j.objetivo);
-    return modal({
-      titulo: "🤫 Objetivo de " + esc(j.nome),
-      html: '<div style="max-width:300px;margin:0 auto">' + RD.objetivo(o) + "</div>" +
-        '<p class="centro"><b>Progresso:</b> ' + esc(E.progressoObjetivo(g, j.idx)) + "</p>",
-      botoes: [{ txt: "Esconder", cls: "verde" }]
-    });
-  }
-
   /* ---------- Fluxos ---------- */
   function escolherAlvoHumano(alvos, titulo, dica) {
     return new Promise(function (resolver) {
       alvos = alvos || E.alvosValidos(g, g.vez);
       escolhaAlvo = { alvos: alvos, resolver: resolver };
+      renderBolha();
       atualizarMapa();
       painel("<h2>" + (titulo || "🎯 Escolha o estado-alvo") + '</h2><p class="dica">' +
         (dica || "Clique num estado piscando no mapa (vizinho de um dos seus) ou escolha na lista:") + "</p>" +
@@ -309,7 +358,7 @@
       Array.prototype.forEach.call(document.querySelectorAll("#painelAcoes [data-uf]"), function (b) {
         b.onclick = function () { cliqueUF(b.getAttribute("data-uf")); };
       });
-      $("cancelarAlvo").onclick = function () { escolhaAlvo = null; atualizarMapa(); resolver(null); };
+      $("cancelarAlvo").onclick = function () { escolhaAlvo = null; renderBolha(); atualizarMapa(); resolver(null); };
     });
   }
 
@@ -347,6 +396,12 @@
     var res = E.resolverNoticia(g, carta, alvo, votos.votos);
     render();
     await revelar(carta, res, votos, donoAntes);
+    var ficou = res.conquistas.filter(function (uf) { return g.dono[uf] === j.idx; });
+    feito(j.idx, ficou.length
+      ? (donoAntes !== null && donoAntes !== j.idx && ficou[0] === alvo ? "Tomou " + alvo + " de " + g.jogadores[donoAntes].nome : "Conquistou " + ficou.join(" e ")) +
+        " com " + (carta.tipo === "FAKE" ? "uma FAKE" : "um FATO")
+      : carta.tipo === "FAKE" && !res.impulsionou ? "Foi desmentido ao disputar " + alvo : "Disputou " + alvo + " e não levou");
+    render();
     return true;
   }
 
@@ -526,6 +581,7 @@
   async function fluxoImpacto() {
     var carta = E.comprarImpacto(g);
     var efeitos = E.aplicarImpacto(g, carta);
+    feito(g.vez, "Jogou o impacto \u201c" + carta.titulo + "\u201d");
     render();
     falar("impacto");
     await modal({
@@ -566,6 +622,7 @@
       if (!ok) return false;
     }
     E.usarBlindagem(g, uf);
+    feito(j.idx, "Blindou " + uf + " para sempre");
     render();
     falar("blindagem");
     if (j.bot) {
@@ -591,6 +648,7 @@
       if (!ok) return false;
     }
     E.construirObra(g, obraId);
+    feito(g.vez, "Construiu obra " + tipoObra(o) + " em " + o.uf);
     render();
     falar(o.tipo === "privada" ? "obraPrivada" : "obra");
     if (bot) {
@@ -641,6 +699,8 @@
     }).join("<br>") + "</p>";
     if (rj) {
       var r = E.leiloarObra(g, rj.uf, lances);
+      feito(devedor, "Teve a obra de " + rj.uf + " leiloada por dívida");
+      if (r.vencedor !== null) feito(r.vencedor, "Arrematou a obra de " + rj.uf + " por " + brl(r.custo));
       render();
       await modal({
         titulo: r.vencedor !== null ? "🏆 Contrato leiloado!" : "🏦 O banco arrematou",
@@ -654,6 +714,8 @@
       return;
     }
     var venc = E.licitar(g, obraId, lances);
+    feito(g.vez, !venc ? "Abriu licitação em " + o.uf + " e ninguém deu lance" : venc.idx === g.vez ? "Ganhou a própria licitação em " + o.uf : "Abriu licitação em " + o.uf);
+    if (venc && venc.idx !== g.vez) feito(venc.idx, "Ganhou o contrato de " + o.uf + " por " + brl(venc.custo));
     render();
     await modal({
       titulo: venc ? "🏆 Contrato fechado!" : "🦗 Licitação deserta",
@@ -739,10 +801,12 @@
           });
         } else ufs = await escolherEstadosRJ(d);
         var res = E.entregarEstados(g, ufs);
+        feito(j.idx, res.eliminado ? "Eliminado por dívida" : "Entregou " + ufs.join(", ") + " por dívida");
         render();
         if (res.eliminado) await avisoEliminacao(j, blindados);
       } else {
         E.eliminarDevedor(g);
+        feito(j.idx, "Eliminado por dívida");
         render();
         await avisoEliminacao(j, blindados);
       }
@@ -777,6 +841,7 @@
   }
 
   async function proximoTurno() {
+    vistaPrivada = false;
     render();
     var j = atual();
     if (j.bot) return turnoBot();
@@ -890,7 +955,7 @@
         titulo: "Suas cartas, " + esc(j.nome),
         html: '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">' +
           RD.papel(E.papel(j.papel)) + RD.objetivo(E.objetivo(j.objetivo)) + "</div>" +
-          '<p class="dica centro">O papel é público. O objetivo é segredo: você pode revê-lo no seu turno.</p>',
+          '<p class="dica centro">O papel é público. O objetivo é segredo: ele fica no seu painel, que só aparece na sua vez.</p>',
         botoes: [{ txt: "Entendi, esconder", cls: "verde" }]
       });
     }
@@ -899,10 +964,12 @@
   async function iniciar() {
     $("logoTopo").innerHTML = A.caramelo;
     $("logoNarrador").innerHTML = A.caramelo;
+    ligarBolha();
     var assentos = await setup();
     g = E.novoJogo({ jogadores: assentos, noticias: window.ZB_NOTICIAS, impactos: window.ZB_IMPACTOS, blindagens: window.ZB_BLINDAGENS });
     montarMapa();
     render();
+    posicionarSobreMapa();
     await revelarPapeis();
     falar("Começou! Lembrem: o algoritmo não checa nada, só conta votos.");
     proximoTurno();
