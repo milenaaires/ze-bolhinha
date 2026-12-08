@@ -44,8 +44,8 @@ O jogo torna visível uma dinâmica conhecida dos feeds: o que convence e engaja
 
 - **3 a 6 participantes**, com bots opcionais para completar a mesa.
 - Cada jogador começa com **R$ 1.000** e três estados sorteados.
-- A partida tem até **15 rodadas**. No início do turno, cada pessoa recebe R$ 200 e mais a renda dos contratos que possui.
-- Quem cumprir o próprio objetivo secreto vence imediatamente. Se o termômetro chegar a **10**, todo mundo perde; se as 15 rodadas terminarem, ganha quem dominar mais estados, com desempate por dinheiro.
+- A partida tem até **10 rodadas**, com até 45 segundos para apresentar cada notícia. No início do turno, cada pessoa recebe R$ 200 e mais a renda dos contratos que possui.
+- Quem cumprir o próprio objetivo secreto vence imediatamente. Se o termômetro chegar a **10**, todo mundo perde; se as 10 rodadas terminarem, ganha quem dominar mais estados, com desempate por dinheiro.
 - As cartas de blindagem protegem um estado até o fim, mas aumentam o termômetro em **2**. A blindagem só acaba se o dono for eliminado.
 - Quem não consegue pagar uma multa ou um impacto entra em **Recuperação Judicial**: paga o que tem, e a dívida leva as obras a leilão, depois estados (um a cada R$ 200) e, por fim, a eliminação. Se sobrar um só jogador ativo, ele vence.
 
