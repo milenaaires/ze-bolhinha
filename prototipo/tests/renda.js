@@ -86,6 +86,18 @@ caso("o extrato anota entradas (+) e saídas (−) com o motivo", () => {
   assert.deepStrictEqual(deJ0, [["fake desmentida", -R.multaFakeDesmentida], ["obra", -800]]);
 });
 
+caso("multa de contestação entra no extrato com o motivo", () => {
+  const g = mesa(4);
+  g.dono.MS = 0; g.dono.SP = null;
+  const votos = {};
+  E.quemVota(g, 0).forEach(k => { votos[k] = false; });
+  const res = E.resolverNoticia(g, { id: "v", tipo: "FATO", manchete: "x" }, "SP", votos); // não conquistou: a contestação vira multa
+  g.extrato = [];
+  const out = E.contestar(g, res, 3);
+  assert.strictEqual(out.valida, true);
+  assert.deepStrictEqual(g.extrato.map(m => [m.idx, m.motivo, m.valor]), [[0, "contestação", -R.multaContestacao]]);
+});
+
 caso("balanço da rodada: soma tudo desde o começo da última vez do jogador, renda incluída", () => {
   const g = mesa(3);
   passar(g); // J1 recebe a renda e começa a vez

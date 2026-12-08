@@ -353,7 +353,7 @@
       registrar(g, "A mesa contestou a notícia de " + jAp.nome + " (" + contestam + " de " + total + "): perdeu " +
         out.devolvidos.join(" e ") + ".");
     } else {
-      out.multa = pagar(g, res.apresentador, R.multaContestacao);
+      out.multa = pagar(g, res.apresentador, R.multaContestacao, "contestação");
       registrar(g, "A mesa contestou a notícia de " + jAp.nome + " (" + contestam + " de " + total + "): pagou " +
         brl(out.multa) + " de multa.");
     }
