@@ -130,8 +130,8 @@
     descontoPolitico: 0.3,
     lanceMinimoLicitacao: 0.5,
     termometroMax: 10,
-    rodadasMax: 15,
-    tempoDebate: 60,
+    rodadasMax: 10,
+    tempoDebate: 45,
     blindagemTermometro: 2
   };
 
