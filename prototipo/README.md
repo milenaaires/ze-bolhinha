@@ -15,7 +15,7 @@ Não precisa instalar nada. Dê duplo clique nos arquivos:
 ## A ideia em 30 segundos
 
 - Você conquista estados **convencendo a mesa**, não rolando dados.
-- No seu turno, você apresenta uma notícia **com as suas palavras**: a mesa não vê a manchete original até a checagem. Só você sabe se ela é FATO ou FAKE, e pode reformular, enfatizar, omitir detalhes ou blefar (só não pode trocar o assunto). A mesa vota **Acredito** ou **Duvido**.
+- No seu turno, você apresenta uma notícia **com as suas palavras**: a mesa não vê a manchete original até a checagem. Só você sabe se ela é FATO ou FAKE, e pode reformular, enfatizar, omitir detalhes ou blefar (só não pode trocar o assunto). A mesa vota **Acredito** ou **Duvido**. Na checagem, se a maioria **contestar** o que foi contado, quem apresentou perde a conquista (ou paga R$ 200).
 - **O algoritmo impulsiona o que a maioria acredita.** Se a maioria acreditar, você conquista o estado, seja a notícia verdadeira ou falsa.
 - Quando uma fake engana a mesa, o **termômetro de polarização** sobe: 1 ponto se só a maioria acreditou e 2 se todos acreditaram. Empate na votação (FATO ou FAKE) também sobe 1. Se ele chegar a 10, **todo mundo perde**.
 - Misturadas às notícias há 10 cartas de **escândalo (blindagem)**, 1 para cada 9 notícias. Quem tira guarda na mão e, num turno seguinte, pode blindar um estado seu para sempre. Em troca, o termômetro sobe **2** para todo mundo.
