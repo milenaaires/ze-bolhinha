@@ -80,5 +80,24 @@
     return Math.round((min + g.rand() * (teto - min)) / 100) * 100;
   }
 
-  root.ZB_BOTS = { escolherAlvo: escolherAlvo, escolherAcao: escolherAcao, escolherBlindagem: escolherBlindagem, votar: votar, lance: lance };
+  /* Recuperação Judicial, como devedor. Obra a leiloar entre os contratos "ufs": quem quer o objetivo de obras
+     entrega primeiro a privada (só a pública conta para ele); os demais, a de menor preço. */
+  function obraParaLeiloar(g, i, ufs) {
+    var querObras = E.objetivo(g.jogadores[i].objetivo).tipo === "obras";
+    function nota(uf) {
+      var ob = E.obra(g.obras[uf].id);
+      return (querObras && ob.tipo === "publica" ? 10000 : 0) + ob.preco;
+    }
+    return ufs.slice().sort(function (a, b) { return nota(a) - nota(b); })[0];
+  }
+
+  /* Os n estados a entregar entre "ufs": os de menor interesse para o objetivo e, no empate, os mais cercados de adversários. */
+  function estadosParaEntregar(g, i, ufs, n) {
+    function cerco(uf) { return D.VIZINHOS[uf].filter(function (v) { return g.dono[v] !== null && g.dono[v] !== i; }).length; }
+    return ufs.slice().sort(function (a, b) {
+      return interesse(g, i, a) - interesse(g, i, b) || cerco(b) - cerco(a) || (a < b ? -1 : 1);
+    }).slice(0, n);
+  }
+
+  root.ZB_BOTS = { obraParaLeiloar: obraParaLeiloar, estadosParaEntregar: estadosParaEntregar, escolherAlvo: escolherAlvo, escolherAcao: escolherAcao, escolherBlindagem: escolherBlindagem, votar: votar, lance: lance };
 })(typeof window !== "undefined" ? window : globalThis);

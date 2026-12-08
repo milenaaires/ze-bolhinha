@@ -5,7 +5,7 @@ for (const f of ["data.js", "noticias.js", "engine.js", "bots.js"]) {
   const p = path.join(base, f);
   if (fs.existsSync(p)) (0, eval)(fs.readFileSync(p, "utf8"));
 }
-const D = globalThis.ZB_DATA, E = globalThis.ZB_ENGINE;
+const D = globalThis.ZB_DATA, E = globalThis.ZB_ENGINE, B = globalThis.ZB_BOTS;
 const noticias = Array.from({ length: 24 }, (_, i) => ({ id: "n" + i, tipo: i % 2 ? "FAKE" : "FATO", manchete: "x", plausibilidade: 0.5 }));
 const impactos = [{ id: "i1", titulo: "t", efeito: { tipo: "termometro", delta: 1 } }];
 const FAKE = { id: "f", tipo: "FAKE", manchete: "x" };
@@ -346,6 +346,31 @@ caso("a contabilidade fecha: tudo que virou dívida saiu por leilão, entrega de
   assert.strictEqual(c.registrada, 1000);
   assert.strictEqual(c.registrada, c.leilao + c.estados + c.eliminada);
   assert.strictEqual(g.stats.recuperacoes, 1);
+});
+
+caso("bot com objetivo de obras, com uma obra pública e uma privada, leiloa a privada", () => {
+  const g = mesa(3);
+  g.jogadores[0].objetivo = "obras";
+  dar(g, "RJ", 0, "ponte"); dar(g, "MT", 0, "ferrovia");
+  assert.strictEqual(B.obraParaLeiloar(g, 0, ["RJ", "MT"]), "MT");
+});
+
+caso("bot com outro objetivo leiloa a obra de menor preço", () => {
+  const g = mesa(3);
+  dar(g, "AM", 0, "estadio"); dar(g, "RJ", 0, "ponte"); dar(g, "PE", 0, "transposicao");
+  assert.strictEqual(B.obraParaLeiloar(g, 0, ["AM", "RJ", "PE"]), "RJ");
+});
+
+caso("bot com objetivo de região entrega primeiro os estados de fora da região", () => {
+  const g = mesa(3);
+  const o = D.OBJETIVOS.filter(x => x.tipo === "regiao")[0];
+  g.jogadores[0].objetivo = o.id;
+  const dentro = Object.keys(D.ESTADOS).filter(uf => D.ESTADOS[uf].regiao === o.regiao).slice(0, 2);
+  const fora = Object.keys(D.ESTADOS).filter(uf => D.ESTADOS[uf].regiao !== o.regiao).slice(0, 2);
+  dentro.concat(fora).forEach(uf => dar(g, uf, 0));
+  const escolha = B.estadosParaEntregar(g, 0, dentro.concat(fora), 2);
+  assert.deepStrictEqual(escolha.slice().sort(), fora.slice().sort());
+  assert.strictEqual(B.estadosParaEntregar(g, 0, dentro.concat(fora), 3).filter(uf => dentro.includes(uf)).length, 1);
 });
 
 let falhas = 0;
