@@ -74,6 +74,16 @@
   function contratosDe(g, i) {
     return Object.keys(g.obras).filter(function (uf) { return g.obras[uf].contratado === i; }).length;
   }
+  /* Tipo ("publica" | "privada") da obra construída em uf; null se não há obra construída lá. */
+  function tipoObraEm(g, uf) {
+    return g.obras[uf] ? obra(g.obras[uf].id).tipo : null;
+  }
+  /* Só contratos de obra pública contam para o objetivo de obras. */
+  function contratosPublicosDe(g, i) {
+    return Object.keys(g.obras).filter(function (uf) {
+      return g.obras[uf].contratado === i && tipoObraEm(g, uf) === "publica";
+    }).length;
+  }
 
   function pagar(g, i, valor) {
     var j = jogador(g, i);
@@ -177,7 +187,7 @@
     eleitores.forEach(function (i) { if (votos[i]) acredito++; else duvido++; });
     var extras = [];
     if (jAp.papel === "influencer") { acredito++; extras.push("+1 dos seguidores do Influencer"); }
-    if (g.obras[alvo] && g.dono[alvo] !== null && g.dono[alvo] !== ap) {
+    if (tipoObraEm(g, alvo) === "publica" && g.dono[alvo] !== null && g.dono[alvo] !== ap) {
       duvido++; extras.push("+1 de defesa da obra em " + alvo);
     }
     var impulsionou = acredito > duvido;
@@ -351,7 +361,7 @@
       case "combo": return o.partes.every(function (p) { return naRegiao(p.regiao) >= p.min; });
       case "lista": return o.ufs.every(function (uf) { return g.dono[uf] === i; });
       case "estados": return meus.length >= o.min;
-      case "obras": return contratosDe(g, i) >= o.min;
+      case "obras": return contratosPublicosDe(g, i) >= o.min;
       case "dinheiro": return jogador(g, i).dinheiro >= o.min;
       case "fatos": return jogador(g, i).conquistasFato >= o.min;
     }
@@ -367,7 +377,7 @@
       case "combo": return o.partes.map(function (p) { return p.regiao + " " + naRegiao(p.regiao) + "/" + p.min; }).join(", ");
       case "lista": return o.ufs.filter(function (uf) { return g.dono[uf] === i; }).length + "/" + o.ufs.length;
       case "estados": return meus.length + "/" + o.min;
-      case "obras": return contratosDe(g, i) + "/" + o.min;
+      case "obras": return contratosPublicosDe(g, i) + "/" + o.min;
       case "dinheiro": return brl(jogador(g, i).dinheiro) + "/" + brl(o.min);
       case "fatos": return jogador(g, i).conquistasFato + "/" + o.min;
     }
@@ -411,7 +421,7 @@
     espiar: espiar, resolverNoticia: resolverNoticia, comprarImpacto: comprarImpacto, aplicarImpacto: aplicarImpacto,
     obrasDisponiveis: obrasDisponiveis, precoObra: precoObra, construirObra: construirObra, lanceMinimo: lanceMinimo,
     licitar: licitar, cumpriuObjetivo: cumpriuObjetivo, progressoObjetivo: progressoObjetivo,
-    encerrarTurno: encerrarTurno, estadosDe: estadosDe, contratosDe: contratosDe,
+    encerrarTurno: encerrarTurno, estadosDe: estadosDe, contratosDe: contratosDe, contratosPublicosDe: contratosPublicosDe, tipoObraEm: tipoObraEm,
     papel: papel, objetivo: objetivo, obra: obra, brl: brl
   };
 })(typeof window !== "undefined" ? window : globalThis);

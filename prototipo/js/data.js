@@ -91,21 +91,36 @@
     { id: "fatos", texto: "Conquiste 4 estados usando notícias que eram FATO.", tipo: "fatos", min: 4 }
   ];
 
+  // tipo "publica": defende o estado (+1 DUVIDO) e conta para o objetivo de obras.
+  // tipo "privada": rende igual, mas não defende e não conta para o objetivo.
   var OBRAS = [
-    { id: "ponte", nome: "Ponte que liga nada a lugar nenhum", uf: "RJ", preco: 800, icone: "🌉" },
-    { id: "transposicao", nome: "Transposição de rio", uf: "PE", preco: 900, icone: "🚰" },
-    { id: "estadio", nome: "Estádio padrão Copa", uf: "AM", preco: 1000, icone: "🏟️" },
-    { id: "rodoanel", nome: "Rodoanel que nunca termina", uf: "SP", preco: 1000, icone: "🛣️" },
-    { id: "ferrovia", nome: "Ferrovia da soja", uf: "MT", preco: 900, icone: "🚂" },
-    { id: "porto", nome: "Porto de águas profundas", uf: "BA", preco: 800, icone: "⚓" },
-    { id: "metro", nome: "Metrô de 3 estações", uf: "MG", preco: 700, icone: "🚇" },
-    { id: "eolico", nome: "Parque eólico", uf: "RN", preco: 600, icone: "🌬️" },
-    { id: "usina", nome: "Usina hidrelétrica", uf: "PA", preco: 1000, icone: "⚡" },
-    { id: "aeroporto", nome: "Aeroporto internacional", uf: "DF", preco: 700, icone: "✈️" },
-    { id: "ponte_sul", nome: "Ponte estaiada", uf: "SC", preco: 700, icone: "🌁" },
-    { id: "canal", nome: "Canal de irrigação", uf: "CE", preco: 600, icone: "💧" },
-    { id: "bondinho", nome: "Teleférico turístico", uf: "PR", preco: 600, icone: "🚡" },
-    { id: "hospital", nome: "Hospital regional", uf: "GO", preco: 700, icone: "🏥" }
+    { id: "ponte", nome: "Ponte que liga nada a lugar nenhum", uf: "RJ", tipo: "publica", preco: 800, icone: "🌉" },
+    { id: "transposicao", nome: "Transposição de rio", uf: "PE", tipo: "publica", preco: 900, icone: "🚰" },
+    { id: "estadio", nome: "Estádio padrão Copa", uf: "AM", tipo: "publica", preco: 1000, icone: "🏟️" },
+    { id: "rodoanel", nome: "Rodoanel que nunca termina", uf: "SP", tipo: "publica", preco: 1000, icone: "🛣️" },
+    { id: "ferrovia", nome: "Ferrovia da soja", uf: "MT", tipo: "privada", preco: 900, icone: "🚂" },
+    { id: "porto", nome: "Porto de águas profundas", uf: "BA", tipo: "publica", preco: 800, icone: "⚓" },
+    { id: "metro", nome: "Metrô de 3 estações", uf: "MG", tipo: "privada", preco: 700, icone: "🚇" },
+    { id: "eolico", nome: "Parque eólico", uf: "RN", tipo: "publica", preco: 600, icone: "🌬️" },
+    { id: "usina", nome: "Usina hidrelétrica", uf: "PA", tipo: "publica", preco: 1000, icone: "⚡" },
+    { id: "aeroporto", nome: "Aeroporto internacional", uf: "DF", tipo: "publica", preco: 700, icone: "✈️" },
+    { id: "ponte_sul", nome: "Ponte estaiada", uf: "SC", tipo: "publica", preco: 700, icone: "🌁" },
+    { id: "canal", nome: "Canal de irrigação", uf: "CE", tipo: "publica", preco: 600, icone: "💧" },
+    { id: "bondinho", nome: "Teleférico turístico", uf: "PR", tipo: "privada", preco: 600, icone: "🚡" },
+    { id: "hospital", nome: "Hospital regional", uf: "GO", tipo: "publica", preco: 700, icone: "🏥" },
+    { id: "rodovia_eleicao", nome: "Rodovia asfaltada só em ano de eleição", uf: "RO", tipo: "publica", preco: 800, icone: "🚧" },
+    { id: "ponte_binacional", nome: "Ponte binacional que esperou anos pela aduana", uf: "AP", tipo: "publica", preco: 700, icone: "🛃" },
+    { id: "hotel_selva", nome: "Hotel de selva com wi-fi via satélite", uf: "AC", tipo: "privada", preco: 700, icone: "🏨" },
+    { id: "shopping", nome: "Shopping de fronteira", uf: "RR", tipo: "privada", preco: 600, icone: "🛍️" },
+    { id: "condominio", nome: "Condomínio na beira do lago da usina", uf: "TO", tipo: "privada", preco: 700, icone: "🏘️" },
+    { id: "foguetes", nome: "Base de foguetes que nunca decola", uf: "MA", tipo: "publica", preco: 1000, icone: "🚀" },
+    { id: "parque_solar", nome: "Parque solar no sertão", uf: "PI", tipo: "privada", preco: 700, icone: "☀️" },
+    { id: "resort", nome: "Resort pé na areia", uf: "PB", tipo: "privada", preco: 600, icone: "🏖️" },
+    { id: "usina_acucar", nome: "Usina de açúcar com selo verde", uf: "AL", tipo: "privada", preco: 700, icone: "🌾" },
+    { id: "plataforma", nome: "Plataforma de petróleo", uf: "SE", tipo: "privada", preco: 900, icone: "🛢️" },
+    { id: "celulose", nome: "Fábrica de celulose", uf: "MS", tipo: "privada", preco: 800, icone: "🌲" },
+    { id: "porto_minerio", nome: "Porto de minério", uf: "ES", tipo: "privada", preco: 800, icone: "⛴️" },
+    { id: "vinicola", nome: "Vinícola com enoturismo", uf: "RS", tipo: "privada", preco: 600, icone: "🍇" }
   ];
 
   var CORES = [
