@@ -15,20 +15,22 @@ Não precisa instalar nada. Dê duplo clique nos arquivos:
 ## A ideia em 30 segundos
 
 - Você conquista estados **convencendo a mesa**, não rolando dados.
-- No seu turno, você apresenta uma notícia **com as suas palavras**: a mesa não vê a manchete original até a checagem. Só você sabe se ela é FATO ou FAKE, e pode reformular, enfatizar, omitir detalhes ou blefar (só não pode trocar o assunto). A mesa vota **Acredito** ou **Duvido**.
+- No seu turno, você apresenta uma notícia **com as suas palavras**: a mesa não vê a manchete original até a checagem. Só você sabe se ela é FATO ou FAKE, e pode reformular, enfatizar, omitir detalhes ou blefar (só não pode trocar o assunto). A mesa vota **Acredito** ou **Duvido**. Na checagem, se a maioria **contestar** o que foi contado, quem apresentou perde a conquista (ou paga R$ 200).
 - **O algoritmo impulsiona o que a maioria acredita.** Se a maioria acreditar, você conquista o estado, seja a notícia verdadeira ou falsa.
-- Quando uma fake engana a mesa, o **termômetro de polarização** sobe: 1 ponto se só a maioria acreditou e 2 se todos acreditaram. Se ele chegar a 10, **todo mundo perde**.
-- Misturadas às notícias há 3 cartas de **escândalo (blindagem)**. Quem tira guarda na mão e, num turno seguinte, pode blindar um estado seu para sempre. Em troca, o termômetro sobe **2** para todo mundo.
-- Também há fatos históricos absurdos e reais (Jânio e o biquíni, o rinoceronte Cacareco), obras públicas e licitações.
+- Quando uma fake engana a mesa, o **termômetro de polarização** sobe: 1 ponto se só a maioria acreditou e 2 se todos acreditaram. Empate na votação (FATO ou FAKE) também sobe 1. Se ele chegar a 10, **todo mundo perde**.
+- Misturadas às notícias há 10 cartas de **escândalo (blindagem)**, 1 para cada 9 notícias. Quem tira guarda na mão e, num turno seguinte, pode blindar um estado seu para sempre. Em troca, o termômetro sobe **2** para todo mundo.
+- Também há fatos históricos absurdos e reais (Jânio e o biquíni, o rinoceronte Cacareco), obras (públicas e de investimento privado) e licitações.
 
 ## Conteúdo e fontes
 
-- As 27 notícias e os 8 impactos estão em `js/noticias.js`, cada um com link para a fonte (Aos Fatos, Boatos.org, Câmara dos Deputados, Fiocruz, jornais).
+- As 90 notícias (45 FATO e 45 FAKE) e os 8 impactos estão em `js/noticias.js`, cada um com link para a fonte (Aos Fatos, Boatos.org, Câmara dos Deputados, Fiocruz, jornais).
 - Seguindo o que o grupo combinou, **nada é partidário**: são curiosidades históricas e boatos virais de saúde, golpes e clima.
 - Para revisar antes de imprimir:
   - **Discoporto (MT):** só uma fonte encontrada.
   - **Cacareco:** o número de votos varia entre as fontes (cerca de 95 a 100 mil).
-  - **Checadores:** 11 das 14 fakes vêm do Aos Fatos. Dá para variar com a Lupa ou o Comprova.
+  - **Checadores:** as fakes vêm de Aos Fatos, Boatos.org, E-farsas, Comprova e órgãos oficiais (Receita, Banco Central, Apple).
+  - **Boatos criados para o jogo:** K16, K17 e K18 são FAKEs inventadas (o verso mostra o selo "boato criado para o jogo") e a fonte conta a história real.
+  - **F41 (fronteira com a França):** a fonte mais direta é um relatório do Senado francês, em francês.
 
 ## Estrutura
 
@@ -42,11 +44,13 @@ js/render.js        desenho das cartas (tela e impressão)
 js/art.js           ilustrações em SVG (Zé Bolhinha caramelo, lobo-guará, óculos)
 js/mapa-brasil.js   contornos dos estados
 tests/simular.js    simula partidas só com bots
+tests/termometro.js regras do termômetro de polarização
+tests/poderes.js    poderes dos personagens
 ```
 
 Para mudar valores (dinheiro inicial, multas, tamanho do termômetro, número de rodadas), edite `REGRAS` em `js/data.js`.
 
-Para testar o equilíbrio do jogo, rode `node tests/simular.js 500`. Ele mostra como as partidas terminam e quais objetivos vencem mais.
+Para testar o equilíbrio do jogo, rode `node tests/simular.js 500`. Ele mostra como as partidas terminam e quais objetivos vencem mais. Para conferir as regras, rode `node tests/termometro.js` e `node tests/poderes.js`.
 
 ## Créditos
 
