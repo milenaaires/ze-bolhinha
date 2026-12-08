@@ -88,7 +88,7 @@ caso("termômetro em 9 e empate: fica em 10 e a partida termina por Polarizaçã
 
 caso("empate criado pela defesa de obra (Influencer 1×1 + obra): +1", () => {
   const m = mesa(3, "influencer", 4);
-  m.g.dono[m.alvo] = 1; m.g.obras[m.alvo] = { id: "o", contratado: null };
+  m.g.dono[m.alvo] = 1; m.g.obras[m.alvo] = { id: "ponte", contratado: null }; // obra pública: só ela defende
   const res = jogar(m, FATO, [true, false]);
   assert.strictEqual(res.acredito, 2);
   assert.strictEqual(res.duvido, 2);
