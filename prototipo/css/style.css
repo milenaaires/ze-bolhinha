@@ -479,3 +479,29 @@ a { color: var(--verde); }
   .assento { grid-template-columns: 10px minmax(70px,1fr) 96px 34px; gap: 5px; }
   .assento input, .assento select { padding: 7px 6px; font-size: 13px; }
 }
+
+/* Renda (#48): "+R$ 100" sobe do ícone de cada obra, o total sobe do saldo e o balanço da rodada fica ao lado. */
+.mapa .renda-pop { pointer-events: none; transform-box: fill-box; transform-origin: center bottom; animation: renda-sobe 2.6s ease-out both; }
+.mapa .renda-pop rect { stroke: var(--papel); stroke-width: 1.2; }
+.mapa .renda-pop text { font: 700 8px var(--texto); fill: #fff; text-anchor: middle; dominant-baseline: central; }
+@keyframes renda-sobe {
+  0% { opacity: 0; transform: translateY(8px) scale(.7); }
+  14% { opacity: 1; transform: translateY(0) scale(1); }
+  72% { opacity: 1; transform: translateY(-6px); }
+  100% { opacity: 0; transform: translateY(-14px); }
+}
+.jogador .grana { position: relative; display: grid; justify-items: end; gap: 1px; }
+.jogador .balanco { font-size: 11px; font-weight: 600; color: var(--tinta-suave); cursor: help; }
+.jogador .balanco.pos { color: var(--fato); }
+.jogador .balanco.neg { color: var(--fake); }
+.jogador .ganho {
+  position: absolute; right: 0; bottom: 100%; padding: 1px 7px; border-radius: 999px;
+  background: var(--fato); color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none;
+  animation: ganho-sobe 2.6s ease-out both;
+}
+@keyframes ganho-sobe {
+  0% { opacity: 0; transform: translateY(6px); }
+  14%, 72% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-10px); }
+}
+.recibo b { color: var(--fato); }
