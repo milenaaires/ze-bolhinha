@@ -613,6 +613,35 @@
     }
   }
 
+  /* Progresso do objetivo para o painel do jogador (#54): quanto falta e, nos objetivos de território,
+     quais estados contam. partes[k] = { rotulo, ufs: [{ uf, dono }], atual, meta }. Na combinação de regiões,
+     cada parte só conta até a meta dela. No dinheiro, atual e meta são em reais. */
+  function progressoDetalhado(g, i) {
+    var j = jogador(g, i), o = objetivo(j.objetivo);
+    function parte(rotulo, ufs, meta) {
+      var lista = ufs.map(function (uf) { return { uf: uf, dono: g.dono[uf] }; });
+      var atual = lista.filter(function (x) { return x.dono === i; }).length;
+      return { rotulo: rotulo, ufs: lista, atual: atual, meta: meta };
+    }
+    function daRegiao(r) { return Object.keys(D.ESTADOS).filter(function (uf) { return D.ESTADOS[uf].regiao === r; }); }
+    var partes = [], atual, meta;
+    switch (o.tipo) {
+      case "regiao": partes = [parte(o.regiao, daRegiao(o.regiao), o.min)]; break;
+      case "combo": partes = o.partes.map(function (p) { return parte(p.regiao, daRegiao(p.regiao), p.min); }); break;
+      case "lista": partes = [parte(null, o.ufs, o.ufs.length)]; break;
+      case "estados": atual = estadosDe(g, i).length; meta = o.min; break;
+      case "obras": atual = contratosPublicosDe(g, i); meta = o.min; break;
+      case "dinheiro": atual = j.dinheiro; meta = o.min; break;
+      case "fatos": atual = j.conquistasFato; meta = o.min; break;
+    }
+    if (partes.length) {
+      atual = partes.reduce(function (t, p) { return t + Math.min(p.atual, p.meta); }, 0);
+      meta = partes.reduce(function (t, p) { return t + p.meta; }, 0);
+    }
+    return { tipo: o.tipo, texto: o.texto, atual: atual, meta: meta, fracao: Math.max(0, Math.min(1, atual / meta)),
+      partes: partes, cumprido: cumpriuObjetivo(g, i) };
+  }
+
   /* Chamar ao fim de cada ação. Verifica fim de jogo e passa a vez. */
   function encerrarTurno(g) {
     if (g.fim) return g.fim;
@@ -658,6 +687,7 @@
     encerrarTurno: encerrarTurno, estadosDe: estadosDe, contratosDe: contratosDe, contratosPublicosDe: contratosPublicosDe, tipoObraEm: tipoObraEm,
     papel: papel, objetivo: objetivo, obra: obra, brl: brl
   };
-  // Renda e extrato (#48). Ficam fora do bloco acima para não brigar com outras mudanças nele.
-  Object.assign(root.ZB_ENGINE, { rendaDetalhada: rendaDetalhada, descreverRenda: descreverRenda, balancoDaRodada: balancoDaRodada });
+  // Renda e extrato (#48) e progresso do objetivo (#54). Ficam fora do bloco acima para não brigar com outras mudanças nele.
+  Object.assign(root.ZB_ENGINE, { rendaDetalhada: rendaDetalhada, descreverRenda: descreverRenda, balancoDaRodada: balancoDaRodada,
+    progressoDetalhado: progressoDetalhado });
 })(typeof window !== "undefined" ? window : globalThis);
