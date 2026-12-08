@@ -164,6 +164,7 @@ button { font: inherit; }
 .carta.papel .cab { background: var(--rosa); }
 .carta.objetivo .cab { background: var(--tinta); }
 .carta.obra .cab { background: var(--caramelo); }
+.carta.obra.privada .cab { background: #4d7975; }
 .carta.blindagem .cab { background: #5a2a82; }
 .carta.blindagem .corpo { text-align: center; align-items: center; background: repeating-linear-gradient(45deg, #fff 0 10px, #f4eefa 10px 20px); }
 .carta.blindagem .simbolo { font-size: 46px; line-height: 1; color: #5a2a82; }
@@ -425,6 +426,7 @@ a { color: var(--verde); }
 .carta.papel .cab { background: #746351; }
 .carta.objetivo .cab { background: #343b37; }
 .carta.obra .cab { background: #8a6540; }
+.carta.obra.privada .cab { background: #4d7975; }
 .carta.blindagem .cab { background: #655775; }
 .carta.blindagem .corpo { background: #f1eee7; }
 .carta.blindagem .efeito { background: #efe2bd; border: 1px solid #cbb77e; border-radius: 4px; }

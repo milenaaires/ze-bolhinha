@@ -14,6 +14,8 @@
   function atual() { return g.jogadores[g.vez]; }
   function nomeCor(j) { return '<b style="color:' + j.cor + ';text-shadow:0 0 1px #000">' + esc(j.nome) + "</b>"; }
 
+  function tipoObra(o) { return o.tipo === "privada" ? "privada" : "pública"; }
+
   /* ---------- Narrador ---------- */
   var FALAS = {
     fakeColou: ["Au! Mentira bem contada viraliza mais rápido que a verdade…", "O algoritmo não checa nada: só quer engajamento.", "Mais uma fake no feed. Sentiu o clima esquentar?"],
@@ -23,6 +25,7 @@
     termoAlto: ["Ih… o termômetro está fervendo. Cuidado, todo mundo pode perder!"],
     impacto: ["Isso aconteceu de verdade, acredita?", "A história do Brasil é mais doida que fake news."],
     obra: ["Obra pública! Será que fica pronta antes da próxima eleição?"],
+    obraPrivada: ["Investimento privado! Rende igual, mas não defende o estado nem conta para o objetivo de obras públicas."],
     blindagem: ["Estado blindado! Ali ninguém mais escuta o outro lado…", "Bolha fechada: protege o seu, mas esquenta o país inteiro."]
   };
   function falar(chave) {
@@ -124,13 +127,13 @@
       selo.classList.toggle("alvo", alvo);
       selo.querySelector("circle").setAttribute("fill", d === null ? "#faf8f2" : g.jogadores[d].cor);
       selo.querySelector("text").setAttribute("fill", d === null ? "#252b27" : "#fff");
-      var ob = g.obras[uf];
-      selo.querySelector(".obra-ic").textContent = ob ? "O" : "";
+      var tipoObra = E.tipoObraEm(g, uf);
+      selo.querySelector(".obra-ic").textContent = tipoObra === "publica" ? "O" : tipoObra === "privada" ? "P" : "";
       selo.querySelector(".blind-ic").textContent = g.blindados[uf] ? "B" : "";
     });
     $("legenda").innerHTML = g.jogadores.map(function (j) {
       return '<span><i style="background:' + j.cor + '"></i>' + esc(j.nome) + " (" + E.estadosDe(g, j.idx).length + ")</span>";
-    }).join("") + '<span><i style="background:#d7d5cb"></i>Neutro</span><span>O · obra pública</span><span>B · blindado</span>';
+    }).join("") + '<span><i style="background:#d7d5cb"></i>Neutro</span><span>O · obra pública</span><span>P · obra privada</span><span>B · blindado</span>';
   }
   function cliqueUF(uf) {
     if (!escolhaAlvo || escolhaAlvo.alvos.indexOf(uf) < 0) return;
@@ -157,7 +160,7 @@
         '<div><div class="nome">' + esc(j.nome) + (j.bot ? '<span class="tag bot">bot</span>' : "") +
         (j.idx === g.vez && !g.fim ? '<span class="tag">vez</span>' : "") + "</div>" +
         '<div class="meta">' + A.ICONES_PAPEL[p.id] + " " + p.nome + " · " + E.estadosDe(g, j.idx).length + " estados · " +
-        E.contratosDe(g, j.idx) + " obras" +
+        E.contratosDe(g, j.idx) + " obras (" + E.contratosPublicosDe(g, j.idx) + " públicas)" +
         (j.blindagens.length ? ' · <span title="Cartas de blindagem na mão">Blindagens: ' + j.blindagens.length + "</span>" : "") + "</div></div>" +
         '<div class="grana" title="Dinheiro">' + brl(j.dinheiro) + "</div></div>";
     }).join("");
@@ -190,8 +193,8 @@
       obras.forEach(function (o) {
         var preco = E.precoObra(g, g.vez, o);
         html += '<button class="btn bloco" data-a="obra" data-o="' + o.id + '"' + (j.dinheiro < preco ? " disabled" : "") + ">" +
-          "Construir " + esc(o.nome) + " (" + o.uf + ") <small>" + brl(preco) + "</small></button>" +
-          '<button class="btn amarelo bloco" data-a="licitacao" data-o="' + o.id + '">Abrir licitação de ' + esc(o.nome) +
+          "Construir obra " + tipoObra(o) + ": " + esc(o.nome) + " (" + o.uf + ") <small>" + brl(preco) + "</small></button>" +
+          '<button class="btn amarelo bloco" data-a="licitacao" data-o="' + o.id + '">Abrir licitação (obra ' + tipoObra(o) + ") de " + esc(o.nome) +
           " <small>lance mín. " + brl(E.lanceMinimo(o)) + "</small></button>";
       });
     } else {
@@ -462,7 +465,7 @@
     var o = E.obra(obraId), preco = E.precoObra(g, g.vez, o);
     if (!bot) {
       var ok = await modal({
-        titulo: "🏗️ Construir obra",
+        titulo: "🏗️ Construir obra " + tipoObra(o),
         html: '<div style="max-width:300px;margin:0 auto">' + RD.obra(o) + "</div>" +
           '<p class="centro">Custo para você: <b>' + brl(preco) + "</b></p>",
         botoes: [{ txt: "Cancelar", valor: false }, { txt: "Construir", cls: "verde", valor: true }]
@@ -471,10 +474,10 @@
     }
     E.construirObra(g, obraId);
     render();
-    falar("obra");
+    falar(o.tipo === "privada" ? "obraPrivada" : "obra");
     if (bot) {
       await modal({
-        titulo: "🏗️ " + esc(atual().nome) + " construiu uma obra",
+        titulo: "🏗️ " + esc(atual().nome) + " construiu uma obra " + tipoObra(o),
         html: '<div style="max-width:300px;margin:0 auto">' + RD.obra(o) + "</div>",
         botoes: [{ txt: "Continuar", cls: "verde" }]
       });
@@ -488,7 +491,7 @@
     var hs = humanos();
     g.jogadores.forEach(function (j) { if (j.bot) lances[j.idx] = B.lance(g, j.idx, o); });
     await modal({
-      titulo: "🔨 Licitação: " + esc(o.nome),
+      titulo: "🔨 Licitação de obra " + tipoObra(o) + ": " + esc(o.nome),
       html: '<div style="display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:14px;align-items:start">' + RD.obra(o) +
         '<div><p class="dica">Leilão aberto! Quem der o maior lance (mínimo ' + brl(min) +
         ") fica com o contrato e recebe a renda da obra. Bots já deram seus lances em envelope fechado.</p>" +
