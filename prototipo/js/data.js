@@ -81,14 +81,14 @@
   var OBJETIVOS = [
     { id: "nordeste", texto: "Domine 6 estados do Nordeste.", tipo: "regiao", regiao: "Nordeste", min: 6 },
     { id: "norte", texto: "Domine 5 estados do Norte.", tipo: "regiao", regiao: "Norte", min: 5 },
-    { id: "sudeste_sul", texto: "Domine todo o Sudeste e mais 1 estado do Sul.", tipo: "combo",
-      partes: [{ regiao: "Sudeste", min: 4 }, { regiao: "Sul", min: 1 }] },
+    { id: "sudeste_sul", texto: "Domine 3 estados do Sudeste e mais 1 estado do Sul.", tipo: "combo",
+      partes: [{ regiao: "Sudeste", min: 3 }, { regiao: "Sul", min: 1 }] },
     { id: "sul_ms", texto: "Domine todo o Sul e o Mato Grosso do Sul.", tipo: "lista", ufs: ["PR", "SC", "RS", "MS"] },
-    { id: "centro", texto: "Domine todo o Centro-Oeste e o Tocantins.", tipo: "lista", ufs: ["MT", "MS", "GO", "DF", "TO"] },
-    { id: "estados", texto: "Domine 10 estados quaisquer.", tipo: "estados", min: 10 },
+    { id: "centro", texto: "Domine todo o Centro-Oeste.", tipo: "lista", ufs: ["MT", "MS", "GO", "DF"] },
+    { id: "estados", texto: "Domine 8 estados quaisquer.", tipo: "estados", min: 8 },
     { id: "obras", texto: "Tenha 4 contratos de obras públicas.", tipo: "obras", min: 4 },
-    { id: "dinheiro", texto: "Junte R$ 4.000 no bolso.", tipo: "dinheiro", min: 4000 },
-    { id: "fatos", texto: "Conquiste 4 estados usando notícias que eram FATO.", tipo: "fatos", min: 4 }
+    { id: "dinheiro", texto: "Junte R$ 3.200 no bolso.", tipo: "dinheiro", min: 3200 },
+    { id: "fatos", texto: "Conquiste 3 estados usando notícias que eram FATO.", tipo: "fatos", min: 3 }
   ];
 
   var OBRAS = [
@@ -132,7 +132,8 @@
     termometroMax: 10,
     rodadasMax: 15,
     tempoDebate: 60,
-    blindagemTermometro: 2
+    blindagemTermometro: 2,
+    empateTermometro: 1
   };
 
   root.ZB_DATA = { ESTADOS: ESTADOS, VIZINHOS: VIZINHOS, PAPEIS: PAPEIS, OBJETIVOS: OBJETIVOS,

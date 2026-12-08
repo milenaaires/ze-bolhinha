@@ -343,7 +343,7 @@
       titulo: "🗳️ Voto de " + esc(j.nome),
       html: '<div style="max-width:420px;margin:0 auto">' + cartaNaMesa(carta, alvo, atual()) + "</div>" +
         (g.dono[alvo] === j.idx ? '<p class="centro"><b>⚠️ ' + alvo + " é seu!</b> Se a mesa acreditar, você perde o estado.</p>" : "") +
-        '<p class="centro dica">Acreditou? Se for FAKE e a maioria acreditar, o termômetro sobe 1; se todos acreditarem, sobe 2. Se for FATO e você duvidar, paga ' +
+        '<p class="centro dica">Acreditou? Se for FAKE e a maioria acreditar, o termômetro sobe 1; se todos acreditarem, sobe 2. Empate também sobe 1. Se for FATO e você duvidar, paga ' +
         brl(R.multaNegacionismo) + " de multa.</p>" +
         '<div id="espiada"></div>' +
         (podeEspiar ? '<div class="centro"><button class="btn" id="btnEspiar">📰 Jornalista: espiar a fonte (' + brl(R.custoEspiar) + ")</button></div>" : ""),
@@ -379,6 +379,8 @@
       : "📉 <b>Não engajou.</b> " + res.alvo + " continua como estava.");
     if (carta.tipo === "FAKE" && res.impulsionou) linhas.push("🌡️ Era FAKE e colou: a polarização subiu <b>+" + res.termometro + "</b>" +
       (res.unanime ? " porque todos acreditaram" : "") + ", para <b>" + g.termometro + "/" + R.termometroMax + "</b>.");
+    if (res.empate) linhas.push("🌡️ <b>Empate:</b> a mesa rachou e a polarização subiu <b>+" + res.termometro + "</b>, para <b>" +
+      g.termometro + "/" + R.termometroMax + "</b>.");
     res.multas.forEach(function (m) {
       linhas.push("💸 " + esc(g.jogadores[m.idx].nome) + " pagou " + brl(m.valor) + " (" + m.motivo + ").");
     });
