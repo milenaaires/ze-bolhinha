@@ -40,6 +40,8 @@ js/noticias.js      cartas de notícia, impacto e escândalo (blindagem)
 js/engine.js        regras puras (sem DOM)
 js/bots.js          comportamento dos bots
 js/ui.js            interface do jogo
+js/painel.js        mesa de jogadores e painel pessoal (a bolha com objetivo, progresso e dinheiro)
+js/vidro.js         refração do vidro líquido nas bordas dos painéis (Chrome e Edge)
 js/render.js        desenho das cartas (tela e impressão)
 js/art.js           ilustrações em SVG (Zé Bolhinha caramelo, lobo-guará, óculos)
 js/mapa-brasil.js   contornos dos estados
@@ -47,11 +49,12 @@ tests/simular.js    simula partidas só com bots
 tests/termometro.js regras do termômetro de polarização
 tests/poderes.js    poderes dos personagens
 tests/renda.js      renda detalhada e extrato do dinheiro
+tests/painel.js     progresso do objetivo e painéis do jogador
 ```
 
 Para mudar valores (dinheiro inicial, multas, tamanho do termômetro, número de rodadas), edite `REGRAS` em `js/data.js`.
 
-Para testar o equilíbrio do jogo, rode `node tests/simular.js 500`. Ele mostra como as partidas terminam e quais objetivos vencem mais. Para conferir as regras, rode `node tests/termometro.js`, `node tests/poderes.js` e `node tests/renda.js`.
+Para testar o equilíbrio do jogo, rode `node tests/simular.js 500`. Ele mostra como as partidas terminam e quais objetivos vencem mais. Para conferir as regras, rode `node tests/termometro.js`, `node tests/poderes.js`, `node tests/renda.js` e `node tests/painel.js`.
 
 ## Créditos
 

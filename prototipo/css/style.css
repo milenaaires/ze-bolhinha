@@ -505,3 +505,318 @@ a { color: var(--verde); }
   100% { opacity: 0; transform: translateY(-10px); }
 }
 .recibo b { color: var(--fato); }
+
+/* ==========================================================================
+   Vidro líquido (#54). O jogo fala de bolhas: os painéis são bolhas de vidro sobre o mapa.
+   .vidro e .caixa são vidro fosco em qualquer navegador; js/vidro.js soma a refração das bordas
+   no Chrome e no Edge. A bolha do jogador (.bolha) é a lente mais forte da tela.
+   ========================================================================== */
+:root {
+  --agua: #e3e9e2;
+  --mata: #19382f;
+  --vidro-tinta: rgba(248, 250, 245, .5);
+  --vidro-borda: rgba(255, 255, 255, .66);
+  --vidro-sombra: 0 12px 36px rgba(19, 44, 36, .15), 0 2px 6px rgba(19, 44, 36, .07);
+  --vidro-brilho: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 0 rgba(255, 255, 255, .28);
+  --vidro-desfoque: blur(18px) saturate(170%);
+  --raio-vidro: 22px;
+}
+html { background: var(--agua); }
+body {
+  min-height: 100vh;
+  background-color: var(--agua);
+  background-image:
+    radial-gradient(70vmax 55vmax at -5% -10%, rgba(35, 72, 61, .3), transparent 62%),
+    radial-gradient(55vmax 45vmax at 105% 5%, rgba(208, 173, 98, .36), transparent 60%),
+    radial-gradient(60vmax 50vmax at 95% 105%, rgba(64, 95, 120, .3), transparent 62%),
+    radial-gradient(45vmax 40vmax at 5% 100%, rgba(154, 87, 79, .2), transparent 60%);
+  background-attachment: fixed;
+}
+
+.vidro, .caixa {
+  position: relative;
+  isolation: isolate;
+  background: var(--vidro-tinta);
+  -webkit-backdrop-filter: var(--vidro-desfoque);
+  backdrop-filter: var(--vidro-desfoque);
+  border: 1px solid var(--vidro-borda);
+  border-radius: var(--raio-vidro);
+  box-shadow: var(--vidro-sombra), var(--vidro-brilho);
+}
+/* brilho de luz no alto do vidro */
+.vidro::before, .caixa::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 70% at 12% 0%, rgba(255, 255, 255, .5), transparent 55%),
+    linear-gradient(180deg, rgba(255, 255, 255, .16), transparent 35%);
+}
+.vidro-liquido [data-refracao] { backdrop-filter: var(--refracao) blur(9px) saturate(170%); }
+
+/* Topo: vidro tingido de verde-mata, flutuando sobre a página */
+.calcadao { display: none; }
+.topo {
+  position: sticky;
+  top: 10px;
+  z-index: 20;
+  margin: 10px clamp(10px, 2vw, 28px) 0;
+  min-height: 70px;
+  border-radius: 22px;
+  background: rgba(25, 56, 47, .74);
+  border: 1px solid rgba(255, 255, 255, .22);
+  box-shadow: 0 12px 34px rgba(19, 44, 36, .26), inset 0 1px 0 rgba(255, 255, 255, .24);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+}
+.vidro-liquido .topo[data-refracao] { backdrop-filter: var(--refracao) blur(12px) saturate(160%); }
+.termometro, .rodada { border-radius: 999px; background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .26); }
+.termometro .barra i { border-radius: 3px; }
+
+/* Botões: os secundários viram cápsulas de vidro; os de ação continuam sólidos, com brilho */
+.btn { border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 1px 3px rgba(19, 44, 36, .1); }
+.btn:not(.verde):not(.azul):not(.rosa):not(.fake):not(.roxo):not(.amarelo) {
+  background: rgba(255, 255, 255, .55);
+  border-color: rgba(255, 255, 255, .85);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.btn.amarelo { background: rgba(229, 212, 166, .78); border-color: rgba(255, 255, 255, .7); }
+.btn:focus-visible, .btn-icone:focus-visible, .bolha-pilula:focus-visible, .bolha summary:focus-visible, .topo nav a:focus-visible {
+  outline: 3px solid var(--amarelo-escuro);
+  outline-offset: 2px;
+}
+
+/* Mesa de jogo */
+.jogo { grid-template-columns: minmax(0, 1.7fr) minmax(320px, 400px); align-items: start; }
+.lateral { display: grid; gap: 14px; align-content: start; }
+.caixa { padding: 18px; }
+.caixa h2 { font-size: 20px; margin-bottom: 12px; }
+.palco { position: relative; padding: clamp(8px, 1.5vw, 18px); }
+.palco svg.mapa { filter: drop-shadow(0 10px 22px rgba(19, 44, 36, .14)); }
+.mapa-legenda { border-top: 0; padding-top: 4px; }
+.mapa-legenda .lg-ic { font-weight: 700; color: var(--tinta); }
+.mapa.com-objetivo path.uf:not(.objetivo):not(.alvo) { opacity: .62; }
+.mapa path.uf.objetivo { stroke: var(--amarelo-escuro); stroke-width: 2.6; stroke-dasharray: 5 3; }
+.mapa .selo.objetivo circle { stroke: var(--amarelo-escuro); stroke-width: 3; }
+
+/* o narrador fica no oceano, embaixo à direita do mapa (ver posicionarSobreMapa no ui.js) */
+.palco .narrador { top: auto; left: auto; right: 12px; bottom: var(--mapa-base, 18px); max-width: min(380px, var(--narrador-larg, 88%)); flex-direction: row-reverse; }
+.palco .narrador .fala { border-radius: 18px 18px 6px 18px; }
+.narrador .fala {
+  background: rgba(255, 255, 255, .58);
+  border: 1px solid rgba(255, 255, 255, .85);
+  border-radius: 18px 18px 18px 6px;
+  box-shadow: var(--vidro-sombra), var(--vidro-brilho);
+  -webkit-backdrop-filter: var(--vidro-desfoque);
+  backdrop-filter: var(--vidro-desfoque);
+}
+
+/* Jogadores: cada um é uma bolha da cor dele, com saldo, balanço da rodada, território e o último feito */
+.jogadores { display: grid; gap: 6px; }
+.jogador {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-areas: "av quem grana" "av extra extra" "av feito feito";
+  column-gap: 11px;
+  row-gap: 5px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .24);
+}
+.jogador:last-child { border-bottom: 1px solid transparent; }
+.jogador.vez {
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, .95);
+  background: rgba(255, 255, 255, .66);
+  box-shadow: 0 6px 18px rgba(19, 44, 36, .1), inset 0 1px 0 #fff;
+}
+.jogador.eliminado { opacity: .5; }
+.avatar {
+  grid-area: av;
+  align-self: start;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font: 600 18px/1 var(--display);
+  background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, .62), transparent 40%), var(--cor);
+  box-shadow: inset 0 -4px 8px rgba(0, 0, 0, .2), inset 0 2px 3px rgba(255, 255, 255, .4), 0 3px 8px rgba(19, 44, 36, .2);
+}
+.jogador.vez .avatar { box-shadow: inset 0 -4px 8px rgba(0, 0, 0, .2), inset 0 2px 3px rgba(255, 255, 255, .4), 0 0 0 3px #fff, 0 0 0 5px var(--amarelo-escuro); }
+.jogador .quem { grid-area: quem; min-width: 0; }
+.jogador .nome { font-weight: 700; display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.jogador .papel { font-size: 12.5px; color: var(--tinta-suave); }
+.jogador .grana { grid-area: grana; text-align: right; font-weight: 400; font-size: inherit; }
+.jogador .saldo { font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
+.jogador .balanco { font-size: 11.5px; }
+.jogador .extra { grid-area: extra; display: flex; flex-wrap: wrap; gap: 4px; }
+.chip {
+  font-size: 11.5px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .55);
+  border: 1px solid rgba(37, 43, 39, .1);
+  color: var(--tinta-suave);
+}
+.jogador .feito {
+  grid-area: feito;
+  margin: 0;
+  font: italic 500 14px/1.3 var(--display);
+  color: #47524b;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tag { border-radius: 999px; padding: 0 8px; }
+.tag.vez { background: #efe1b9; border-color: #d6bd7a; }
+.jogador .ganho { bottom: auto; top: -14px; }
+
+/* A bolha do jogador: objetivo, progresso, habilidade e dinheiro. Só quem joga vê. */
+.bolha {
+  position: absolute;
+  left: 12px;
+  bottom: var(--mapa-base, 48px);
+  z-index: 4;
+  width: min(360px, var(--bolha-larg, 46%));
+  max-height: var(--bolha-alt, none);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 16px 12px;
+  border-radius: 28px;
+  background: rgba(248, 250, 245, .44);
+}
+.bolha[hidden] { display: none; }
+.bolha.minimizada { width: auto; max-height: none; overflow: visible; padding: 0; border-radius: 999px; }
+.bolha-topo { display: flex; align-items: center; gap: 10px; }
+.avatar.medio { width: 36px; height: 36px; font-size: 17px; }
+.avatar.mini { width: 30px; height: 30px; font-size: 14px; }
+.bolha-quem { flex: 1; min-width: 0; }
+.bolha-nome { font: 600 17px/1.15 var(--display); letter-spacing: -.01em; }
+.bolha-aviso { font-size: 11.5px; color: var(--tinta-suave); line-height: 1.3; }
+.btn-icone {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .85);
+  background: rgba(255, 255, 255, .5);
+  color: var(--tinta);
+  cursor: pointer;
+}
+.btn-icone svg { width: 16px; height: 16px; }
+.btn-icone.ligado { color: #fff; background: var(--amarelo-escuro); border-color: var(--amarelo-escuro); }
+.objetivo-texto { margin: 10px 0 8px; font: 600 21px/1.18 var(--display); letter-spacing: -.015em; text-wrap: balance; }
+.medidor { display: flex; align-items: center; gap: 10px; }
+.progresso {
+  flex: 1;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(37, 43, 39, .12);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .14);
+}
+.progresso i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .5), transparent 65%), var(--cor, var(--verde));
+  transition: width .5s ease-out;
+}
+.contagem { font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.falta { margin: 6px 0 0; font-size: 12.5px; color: var(--tinta-suave); }
+.bolha-objetivo.cumprido .falta { color: var(--fato); font-weight: 700; }
+.parte { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; }
+.parte-rotulo { flex: none; min-width: 74px; font-size: 12px; font-weight: 600; color: var(--tinta-suave); }
+.ufs { display: flex; flex-wrap: wrap; gap: 4px; }
+.uf {
+  min-width: 30px;
+  padding: 2px 5px;
+  border-radius: 9px;
+  border: 1px dashed rgba(37, 43, 39, .38);
+  background: rgba(255, 255, 255, .35);
+  color: var(--tinta-suave);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+  cursor: default;
+}
+.uf.meu { color: #fff; background: var(--cor); border: 1px solid transparent; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
+.uf.outro { color: var(--dono); border: 1px solid var(--dono); }
+.bolha-habilidade { margin-top: 8px; font-size: 12.5px; }
+.bolha-habilidade summary { cursor: pointer; color: var(--tinta-suave); }
+.bolha-habilidade summary b { color: var(--tinta); }
+.bolha-habilidade p { margin: 6px 0 0; }
+.bolha-numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 5px; margin: 10px 0 0; }
+.bolha-numeros div { padding: 4px 8px; border-radius: 11px; background: rgba(255, 255, 255, .42); }
+.bolha-numeros dt { font-size: 10.5px; color: var(--tinta-suave); white-space: nowrap; }
+.bolha-numeros dd { font-size: 14px; }
+.bolha-numeros dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bolha-numeros dd.pos { color: var(--fato); }
+.bolha-numeros dd.neg { color: var(--fake); }
+.bolha-pilula {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 16px 6px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.bolha-pilula .progresso { flex: none; width: 72px; height: 7px; }
+
+/* Janelas: vidro mais opaco, para ler as cartas com conforto */
+.modal-fundo { background: rgba(19, 44, 36, .36); -webkit-backdrop-filter: blur(6px) saturate(120%); backdrop-filter: blur(6px) saturate(120%); }
+.modal {
+  background: rgba(250, 251, 247, .8);
+  border: 1px solid rgba(255, 255, 255, .8);
+  border-radius: 28px;
+  box-shadow: 0 26px 70px rgba(10, 25, 20, .32), var(--vidro-brilho);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  backdrop-filter: blur(26px) saturate(160%);
+}
+.vidro-liquido .modal[data-refracao] { backdrop-filter: var(--refracao) blur(20px) saturate(160%); }
+.assento input, .assento select { border-radius: 10px; background: rgba(255, 255, 255, .7); }
+
+@media (max-width: 960px) {
+  .topo { position: relative; top: 0; margin: 8px 8px 0; }
+  .jogo { grid-template-columns: 1fr; }
+  .palco .narrador { right: 8px; bottom: 8px; }
+  /* no celular, a bolha vira uma aba fixa no rodapé */
+  body.com-bolha { padding-bottom: 92px; }
+  .bolha {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: 62vh;
+    overflow: auto;
+    z-index: 30;
+    background: rgba(248, 250, 245, .7);
+  }
+  .bolha.minimizada { right: auto; }
+}
+@media (max-width: 560px) {
+  .palco .narrador { position: relative; right: auto; bottom: auto; flex-direction: row; }
+  .palco .narrador .fala { border-radius: 18px 18px 18px 6px; }
+}
+@media print {
+  body { background: #fff; }
+  .vidro, .caixa, .topo, .modal { background: #fff; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .vidro::before, .caixa::before { display: none; }
+  .topo { position: static; }
+}
