@@ -251,6 +251,10 @@
     if (tipoObraEm(g, alvo) === "publica" && g.dono[alvo] !== null && g.dono[alvo] !== ap) {
       duvido++; extras.push("+1 de defesa da obra em " + alvo);
     }
+    var pagos = g.pagosNaNoticia || {}; // post patrocinado e direito de resposta comprados para esta notícia (#52)
+    delete g.pagosNaNoticia;
+    if (pagos.patrocinio) { acredito += pagos.patrocinio; extras.push("+" + pagos.patrocinio + " do post patrocinado"); }
+    if (pagos.resposta) { duvido += pagos.resposta; extras.push("+" + pagos.resposta + " do direito de resposta de " + jogador(g, g.dono[alvo]).nome); }
     var impulsionou = acredito > duvido;
     var empate = acredito === duvido;
     var unanime = impulsionou && eleitores.every(function (i) { return votos[i]; });
@@ -324,6 +328,7 @@
         " (agora " + g.termometro + "/" + R.termometroMax + ").");
     }
 
+    res.pagos = pagos;
     g.stats.historico.push({ rodada: g.rodada, apresentador: ap, carta: carta, impulsionou: impulsionou,
       acredito: acredito, duvido: duvido });
     if (fake && !impulsionou) g.fakesDesmentidas.push(carta);
@@ -613,6 +618,53 @@
     }
   }
 
+  /* ---------- Novas formas de gastar dinheiro (#52) ----------
+     O dinheiro compra alcance, resposta ou checagem, mas quem decide continua sendo a mesa.
+     Patrocínio e resposta valem para a notícia que está na mesa (entre comprarNoticia e resolverNoticia)
+     e são pagos na hora: se a notícia não colar, o dinheiro não volta. */
+  /* Votos pagos da notícia que está na mesa: { patrocinio, resposta } (quantos de cada lado). */
+  function pagosAgora(g) { return g.pagosNaNoticia || { patrocinio: 0, resposta: 0 }; }
+  function podePatrocinar(g) {
+    return pagosAgora(g).patrocinio < R.maxPagosPorNoticia && jogador(g, g.vez).dinheiro >= R.custoPatrocinio;
+  }
+  /* Post patrocinado: quem apresenta paga e a notícia ganha +1 ACREDITO na contagem, até maxPagosPorNoticia.
+     Público: a mesa sabe antes de votar. */
+  function patrocinar(g) {
+    if (!podePatrocinar(g)) throw new Error("Não dá para patrocinar esta notícia.");
+    var j = jogador(g, g.vez), p = g.pagosNaNoticia = pagosAgora(g);
+    pagar(g, g.vez, R.custoPatrocinio, "post patrocinado");
+    p.patrocinio++;
+    g.stats.patrocinios = (g.stats.patrocinios || 0) + 1;
+    registrar(g, j.nome + " pagou " + brl(R.custoPatrocinio) + " para patrocinar o post: +" + p.patrocinio + " ACREDITO na contagem.");
+  }
+  /* Direito de resposta: só o dono do estado em disputa (que não é quem apresenta), até maxPagosPorNoticia. */
+  function podeResponder(g, i, alvo) {
+    return pagosAgora(g).resposta < R.maxPagosPorNoticia && g.dono[alvo] === i && i !== g.vez && !jogador(g, i).eliminado &&
+      jogador(g, i).dinheiro >= R.custoResposta;
+  }
+  function responder(g, i, alvo) {
+    if (!podeResponder(g, i, alvo)) throw new Error("Não dá para pagar o direito de resposta.");
+    var p = g.pagosNaNoticia = pagosAgora(g);
+    pagar(g, i, R.custoResposta, "direito de resposta");
+    p.resposta++;
+    g.stats.respostas = (g.stats.respostas || 0) + 1;
+    registrar(g, jogador(g, i).nome + " pagou " + brl(R.custoResposta) + " pelo direito de resposta em " + alvo + ": +" + p.resposta + " DUVIDO na contagem.");
+  }
+  /* Financiar checagem: ação do turno. Paga e o termômetro de polarização baixa. Ajuda a mesa inteira. */
+  function podeFinanciarChecagem(g) {
+    return g.termometro > 0 && jogador(g, g.vez).dinheiro >= R.custoChecagem;
+  }
+  function financiarChecagem(g) {
+    if (!podeFinanciarChecagem(g)) throw new Error("Não dá para financiar a checagem agora.");
+    var j = jogador(g, g.vez), antes = g.termometro;
+    pagar(g, g.vez, R.custoChecagem, "checagem financiada");
+    g.termometro = Math.max(0, antes - R.checagemTermometro);
+    g.stats.checagens = (g.stats.checagens || 0) + 1;
+    registrar(g, j.nome + " financiou uma checagem por " + brl(R.custoChecagem) + ". O termômetro de polarização baixou para " +
+      g.termometro + "/" + R.termometroMax + ".");
+    return antes - g.termometro;
+  }
+
   /* Progresso do objetivo para o painel do jogador (#54): quanto falta e, nos objetivos de território,
      quais estados contam. partes[k] = { rotulo, ufs: [{ uf, dono }], atual, meta }. Na combinação de regiões,
      cada parte só conta até a meta dela. No dinheiro, atual e meta são em reais. */
@@ -687,7 +739,8 @@
     encerrarTurno: encerrarTurno, estadosDe: estadosDe, contratosDe: contratosDe, contratosPublicosDe: contratosPublicosDe, tipoObraEm: tipoObraEm,
     papel: papel, objetivo: objetivo, obra: obra, brl: brl
   };
-  // Renda e extrato (#48) e progresso do objetivo (#54). Ficam fora do bloco acima para não brigar com outras mudanças nele.
+  // Renda e extrato (#48), progresso do objetivo (#54) e novos gastos (#52). Ficam fora do bloco acima para não brigar com outras mudanças nele.
   Object.assign(root.ZB_ENGINE, { rendaDetalhada: rendaDetalhada, descreverRenda: descreverRenda, balancoDaRodada: balancoDaRodada,
-    progressoDetalhado: progressoDetalhado });
+    progressoDetalhado: progressoDetalhado, podePatrocinar: podePatrocinar, patrocinar: patrocinar, podeResponder: podeResponder,
+    responder: responder, pagosAgora: pagosAgora, podeFinanciarChecagem: podeFinanciarChecagem, financiarChecagem: financiarChecagem });
 })(typeof window !== "undefined" ? window : globalThis);
