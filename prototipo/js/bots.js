@@ -32,7 +32,27 @@
     return melhor;
   }
 
-  /* Devolve { acao: "noticia"|"impacto"|"obra"|"licitacao"|"blindagem", obra?, uf? } */
+  /* ---------- Novas formas de gastar dinheiro (#52) ----------
+     O bot só paga por votos quando o estado em disputa conta para o objetivo dele, e guarda uma reserva para multas.
+     Quem junta dinheiro para o objetivo não gasta. Chamar em laço: cada chamada decide mais um voto pago. */
+  var RESERVA = 200;
+  function poupa(g, i) { return E.objetivo(g.jogadores[i].objetivo).tipo === "dinheiro"; }
+  function contaParaObjetivo(g, i, uf, carta) {
+    var o = E.objetivo(g.jogadores[i].objetivo);
+    if (o.tipo === "estados") return true;
+    if (o.tipo === "fatos") return !!carta && carta.tipo === "FATO";
+    return interesse(g, i, uf) >= 4;
+  }
+  function querPatrocinar(g, i, carta, alvo) {
+    if (poupa(g, i) || !E.podePatrocinar(g) || g.jogadores[i].dinheiro < R.custoPatrocinio + RESERVA) return false;
+    return contaParaObjetivo(g, i, alvo, carta);
+  }
+  function querResponder(g, i, alvo) {
+    if (poupa(g, i) || !E.podeResponder(g, i, alvo) || g.jogadores[i].dinheiro < R.custoResposta + RESERVA) return false;
+    return contaParaObjetivo(g, i, alvo, null);
+  }
+
+  /* Devolve { acao: "noticia"|"impacto"|"obra"|"licitacao"|"blindagem"|"checagem", obra?, uf? } */
   function escolherAcao(g, i) {
     var j = g.jogadores[i];
     var o = E.objetivo(j.objetivo);
@@ -42,6 +62,10 @@
     // Só blinda com o termômetro ainda frio: a blindagem custa a polarização de todos.
     if (E.podeBlindar(g, i) && g.termometro + R.blindagemTermometro <= R.termometroMax / 2 && g.rand() < 0.3) {
       return { acao: "blindagem", uf: escolherBlindagem(g, i) };
+    }
+    // Com o termômetro a 2 de estourar e dinheiro sobrando, financia uma checagem para a partida não acabar sem vencedor.
+    if (E.podeFinanciarChecagem(g) && g.termometro >= R.termometroMax - 2 && j.dinheiro >= R.custoChecagem + 300 && !poupa(g, i) && g.rand() < 0.5) {
+      return { acao: "checagem" };
     }
     if (obras.length) {
       // Quem quer o objetivo de obras prefere uma obra pública; a privada não conta para ele.
@@ -97,5 +121,5 @@
     }).slice(0, n);
   }
 
-  root.ZB_BOTS = { obraParaLeiloar: obraParaLeiloar, estadosParaEntregar: estadosParaEntregar, escolherAlvo: escolherAlvo, escolherAcao: escolherAcao, escolherBlindagem: escolherBlindagem, votar: votar, lance: lance };
+  root.ZB_BOTS = { querPatrocinar: querPatrocinar, querResponder: querResponder, obraParaLeiloar: obraParaLeiloar, estadosParaEntregar: estadosParaEntregar, escolherAlvo: escolherAlvo, escolherAcao: escolherAcao, escolherBlindagem: escolherBlindagem, votar: votar, lance: lance };
 })(typeof window !== "undefined" ? window : globalThis);
