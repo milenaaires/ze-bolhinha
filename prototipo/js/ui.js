@@ -275,7 +275,7 @@
         html: '<p class="dica">Esta é a notícia que você vai defender para conquistar <b>' + esc(D.ESTADOS[alvo].nome) +
           "</b>. Leia o verso, esconda e convença a mesa. Blefar vale!</p>" +
           '<p class="dica">🗣️ <b>Conte do seu jeito:</b> a mesa não vai ver esta manchete até a checagem. ' +
-          "Você pode reformular, enfatizar uma parte, omitir detalhes ou carregar no tom. Só não troque o assunto.</p>" +
+          "Você pode reformular, enfatizar uma parte, omitir detalhes ou carregar no tom. Só não troque o assunto: se a maioria achar que você passou do ponto, pode contestar na checagem.</p>" +
           '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">' +
           RD.noticiaFrente(carta) + RD.noticiaVerso(carta) + "</div>",
         botoes: [{ txt: "Esconder e começar o debate", cls: "verde" }]
@@ -366,7 +366,7 @@
     });
   }
 
-  function revelar(carta, res, votos, donoAntes) {
+  async function revelar(carta, res, votos, donoAntes) {
     var ap = atual();
     var chips = Object.keys(votos.votos).map(function (i) {
       var j = g.jogadores[i];
@@ -392,15 +392,78 @@
     if (carta.tipo === "FAKE") falar(res.impulsionou ? (g.termometro >= 7 ? "termoAlto" : "fakeColou") : "fakeCaiu");
     else falar(res.multas.length ? "fatoDuvidado" : "fatoColou");
 
-    return modal({
+    // Contestar (#49): só quando quem apresentou é humano e há humanos votantes suficientes para formar maioria
+    // (bots não contestam).
+    var votantes = E.quemVota(g, ap.idx);
+    var humanosVotantes = votantes.filter(function (i) { return !g.jogadores[i].bot; }).length;
+    var podeContestar = !ap.bot && humanosVotantes >= Math.floor(votantes.length / 2) + 1;
+    // Quando quem apresentou é humano, a mesa precisa ver a manchete original para comparar: frente e verso lado a lado.
+    var cartaHtml = ap.bot
+      ? '<div class="virar" id="virar" style="max-width:420px;margin:0 auto"><div class="lados">' +
+        '<div class="lado">' + RD.noticiaFrente(carta) + '</div><div class="lado tras">' + RD.noticiaVerso(carta) + "</div></div></div>"
+      : '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">' +
+        RD.noticiaFrente(carta) + RD.noticiaVerso(carta) + "</div>";
+    var escolha = await modal({
       titulo: "🔎 Revelação",
-      html: '<div class="virar" id="virar" style="max-width:420px;margin:0 auto"><div class="lados">' +
-        '<div class="lado">' + RD.noticiaFrente(carta) + '</div><div class="lado tras">' + RD.noticiaVerso(carta) + "</div></div></div>" +
+      html: cartaHtml +
         '<p style="margin:12px 0 4px"><b>Placar:</b> ' + res.acredito + " acredito × " + res.duvido + " duvido" +
         (res.extras.length ? ' <span class="dica">(' + res.extras.join("; ") + ")</span>" : "") + "</p>" +
         '<div class="votos">' + chips + "</div>" + "<p>" + linhas.join("<br>") + "</p>",
-      botoes: [{ txt: "Continuar", cls: "verde grande" }],
-      montar: function (el) { setTimeout(function () { var v = el.querySelector("#virar"); if (v) v.classList.add("virada"); }, 700); }
+      botoes: (podeContestar ? [{ txt: "⚖️ Contestar (" + R.tempoContestar + "s)", cls: "fake", valor: "contestar" }] : []).concat([{ txt: "Continuar", cls: "verde grande" }]),
+      montar: function (el) {
+        setTimeout(function () { var v = el.querySelector("#virar"); if (v) v.classList.add("virada"); }, 700);
+        // A mesa tem R.tempoContestar segundos para decidir se contesta; depois o botão é desativado.
+        var btn = Array.prototype.filter.call(el.querySelectorAll(".botoes .btn"), function (b) { return /Contestar/.test(b.textContent); })[0];
+        if (!btn) return;
+        var t = R.tempoContestar;
+        var it = setInterval(function () {
+          if (!document.body.contains(btn)) return clearInterval(it);
+          t--;
+          if (t > 0) { btn.textContent = "Contestar (" + t + "s)"; return; }
+          clearInterval(it);
+          btn.disabled = true;
+          btn.textContent = "Tempo de contestar esgotado";
+        }, 1000);
+      }
+    });
+    if (escolha === "contestar") await contestacao(res);
+  }
+
+  /* Votação aberta da contestação: sem custo, vale com a maioria dos votantes. Bots não contestam. */
+  async function contestacao(res) {
+    var ap = g.jogadores[res.apresentador];
+    var eleitores = E.quemVota(g, res.apresentador);
+    var precisa = Math.floor(eleitores.length / 2) + 1;
+    var caixa = null;
+    var conf = await modal({
+      titulo: "⚖️ Contestar a notícia de " + esc(ap.nome),
+      html: '<p class="dica">Comparem o que ' + esc(ap.nome) + " contou com a manchete original. Quem acha que trocou o assunto ou distorceu demais marca abaixo. " +
+        "O voto é aberto e não custa nada. Vale com a maioria dos votantes: <b>" + precisa + " de " + eleitores.length + "</b>.</p>" +
+        '<div style="display:grid;gap:6px;margin:8px 0">' + eleitores.map(function (i) {
+          var j = g.jogadores[i];
+          return j.bot
+            ? '<label class="dica"><input type="checkbox" disabled> ' + esc(j.nome) + " (bot, não contesta)</label>"
+            : '<label><input type="checkbox" data-i="' + i + '"> ' + esc(j.nome) + " contesta</label>";
+        }).join("") + "</div>" +
+        '<p class="dica">Se valer: ' + (res.conquistas.length
+          ? esc(ap.nome) + " perde " + res.conquistas.join(" e ") + "."
+          : esc(ap.nome) + " paga " + brl(R.multaContestacao) + " de multa.") +
+        " Termômetro, multas e bônus não mudam.</p>",
+      botoes: [{ txt: "Desistir", valor: null }, { txt: "Confirmar", cls: "verde grande", valor: "ok" }],
+      montar: function (el) { caixa = el; }
+    });
+    if (conf !== "ok") return;
+    var n = caixa.querySelectorAll("input[data-i]:checked").length;
+    var out = E.contestar(g, res, n);
+    render();
+    await modal({
+      titulo: out.valida ? "⚖️ Contestação aceita" : "⚖️ Contestação rejeitada",
+      html: "<p>" + n + " de " + out.total + " contestaram. " + (out.valida
+        ? (out.devolvidos.length
+          ? esc(ap.nome) + " perdeu " + out.devolvidos.join(" e ") + "."
+          : esc(ap.nome) + " pagou " + brl(out.multa) + " de multa.")
+        : "Não deu maioria: fica tudo como estava.") + "</p>",
+      botoes: [{ txt: "Continuar", cls: "verde grande" }]
     });
   }
 

@@ -140,6 +140,7 @@
     rendaEmpresario: 150,
     multaFakeDesmentida: 200,
     multaNegacionismo: 100,
+    multaContestacao: 200,
     bonusChecadora: 200,
     custoEspiar: 100,
     descontoPolitico: 0.5,
@@ -147,6 +148,7 @@
     termometroMax: 10,
     rodadasMax: 15,
     tempoDebate: 60,
+    tempoContestar: 10,
     blindagemTermometro: 2,
     valorPorEstadoRecuperacao: 200,
     empateTermometro: 1

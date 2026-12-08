@@ -215,7 +215,8 @@
     var unanime = impulsionou && eleitores.every(function (i) { return votos[i]; });
     var fake = carta.tipo === "FAKE";
     var res = { carta: carta, alvo: alvo, acredito: acredito, duvido: duvido, extras: extras,
-      impulsionou: impulsionou, unanime: unanime, empate: empate, conquistas: [], multas: [], bonus: [], termometro: 0 };
+      impulsionou: impulsionou, unanime: unanime, empate: empate, conquistas: [], multas: [], bonus: [], termometro: 0,
+      apresentador: ap, donoAnterior: g.dono[alvo], contestada: false };
 
     var donoAnterior = g.dono[alvo];
     if (impulsionou) {
@@ -287,6 +288,36 @@
     if (fake && !impulsionou) g.fakesDesmentidas.push(carta);
     else g.descarteNoticias.push(carta);
     return res;
+  }
+
+  /* Contestação (#49): a mesa compara o que foi contado com a manchete original.
+     contestam: quantos votantes contestaram. Só vale com maioria dos votantes.
+     Se valer: quem apresentou perde tudo o que a notícia conquistou (o estado volta ao dono anterior;
+     o extra da unanimidade volta a ser neutro). Se não conquistou nada, paga multa.
+     Termômetro, multas e bônus já aplicados não mudam: contestar julga como a notícia foi contada, não se era verdade. */
+  function contestar(g, res, contestam) {
+    var total = quemVota(g, res.apresentador).length;
+    var valida = contestam > total / 2;
+    var out = { valida: valida, contestam: contestam, total: total, devolvidos: [], multa: 0 };
+    if (!valida || res.contestada) return out;
+    res.contestada = true;
+    var jAp = jogador(g, res.apresentador);
+    if (res.conquistas.length) {
+      res.conquistas.forEach(function (uf, k) {
+        if (g.dono[uf] !== res.apresentador) return;
+        g.dono[uf] = k === 0 ? res.donoAnterior : null;
+        out.devolvidos.push(uf);
+      });
+      if (res.carta.tipo !== "FAKE") jAp.conquistasFato = Math.max(0, jAp.conquistasFato - out.devolvidos.length);
+      registrar(g, "A mesa contestou a notícia de " + jAp.nome + " (" + contestam + " de " + total + "): perdeu " +
+        out.devolvidos.join(" e ") + ".");
+    } else {
+      out.multa = pagar(g, res.apresentador, R.multaContestacao);
+      registrar(g, "A mesa contestou a notícia de " + jAp.nome + " (" + contestam + " de " + total + "): pagou " +
+        brl(out.multa) + " de multa.");
+    }
+    g.stats.contestacoes = (g.stats.contestacoes || 0) + 1;
+    return out;
   }
 
   function comprarImpacto(g) {
@@ -579,7 +610,7 @@
   root.ZB_ENGINE = {
     novoJogo: novoJogo, alvosValidos: alvosValidos, comprarNoticia: comprarNoticia,
     estadosBlindaveis: estadosBlindaveis, podeBlindar: podeBlindar, usarBlindagem: usarBlindagem, quemVota: quemVota,
-    espiar: espiar, resolverNoticia: resolverNoticia, comprarImpacto: comprarImpacto, aplicarImpacto: aplicarImpacto,
+    espiar: espiar, resolverNoticia: resolverNoticia, contestar: contestar, comprarImpacto: comprarImpacto, aplicarImpacto: aplicarImpacto,
     obrasDisponiveis: obrasDisponiveis, precoObra: precoObra, construirObra: construirObra, lanceMinimo: lanceMinimo,
     licitar: licitar, cumpriuObjetivo: cumpriuObjetivo, progressoObjetivo: progressoObjetivo,
     proximaDivida: proximaDivida, leiloarObra: leiloarObra, entregarEstados: entregarEstados, eliminarDevedor: eliminarDevedor, ativos: ativos,
