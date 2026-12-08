@@ -42,10 +42,15 @@ for (let s = 0; s < N; s++) {
       const carta = E.comprarNoticia(g);
       const alvo = B.escolherAlvo(g, i);
       if (!alvo) throw new Error("sem alvo");
+      while (B.querPatrocinar(g, i, carta, alvo)) E.patrocinar(g);
       const votos = {};
-      E.quemVota(g, i).forEach(k => votos[k] = B.votar(g, k, carta, alvo).voto);
+      E.quemVota(g, i).forEach(k => {
+        while (B.querResponder(g, k, alvo)) E.responder(g, k, alvo);
+        votos[k] = B.votar(g, k, carta, alvo).voto;
+      });
       E.resolverNoticia(g, carta, alvo, votos);
     } else if (a.acao === "impacto") E.aplicarImpacto(g, E.comprarImpacto(g));
+    else if (a.acao === "checagem") E.financiarChecagem(g);
     else if (a.acao === "obra") E.construirObra(g, a.obra);
     else if (a.acao === "blindagem") E.usarBlindagem(g, a.uf);
     else if (a.acao === "licitacao") {

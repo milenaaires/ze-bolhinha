@@ -151,7 +151,13 @@
     tempoContestar: 10,
     blindagemTermometro: 2,
     valorPorEstadoRecuperacao: 200,
-    empateTermometro: 1
+    empateTermometro: 1,
+    // Novas formas de gastar dinheiro (#52)
+    custoPatrocinio: 300, // post patrocinado: quem apresenta paga e ganha +1 ACREDITO
+    custoResposta: 300, // direito de resposta: o dono do estado em disputa paga e ganha +1 DUVIDO
+    maxPagosPorNoticia: 2, // cada lado compra até 2 votos extras por notícia
+    custoChecagem: 700, // financiar checagem: ação do turno que baixa o termômetro
+    checagemTermometro: 1
   };
 
   root.ZB_DATA = { ESTADOS: ESTADOS, VIZINHOS: VIZINHOS, PAPEIS: PAPEIS, OBJETIVOS: OBJETIVOS,

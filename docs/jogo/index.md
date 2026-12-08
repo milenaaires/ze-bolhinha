@@ -22,7 +22,7 @@ O jogo torna visível uma dinâmica conhecida dos feeds: o que convence e engaja
 2. **A mesa vota.** As outras pessoas escolhem “Acredito” ou “Duvido”, sem ver a manchete original.
 3. **O algoritmo impulsiona a maioria.** Se a maioria acreditar, quem contou conquista o estado em disputa, seja a notícia verdadeira ou falsa.
 4. **A checagem aparece.** A carta é virada para revelar FATO ou FAKE e sua fonte. Quando uma fake convence, a polarização sobe.
-5. **O jogo continua.** A pessoa pode escolher entre apresentar notícia, jogar impacto, construir ou licitar uma obra, ou usar uma blindagem que guardou.
+5. **O jogo continua.** A pessoa pode escolher entre apresentar notícia, jogar impacto, construir ou licitar uma obra, usar uma blindagem que guardou ou financiar uma checagem.
 
 ## Componentes
 
@@ -36,6 +36,7 @@ O jogo torna visível uma dinâmica conhecida dos feeds: o que convence e engaja
 | **Objetivos secretos** | Criar condições individuais de vitória que os outros não conhecem. No protótipo digital, o objetivo, o progresso, a habilidade e o dinheiro de quem joga ficam num painel próprio, que só aparece na vez dessa pessoa. |
 | **Cartas de impacto** | Aplicar eventos históricos que mexem com dinheiro, território ou polarização. |
 | **Obras e licitações** | Todo estado tem uma obra. Todas rendem dinheiro, mas só a obra pública defende o estado e conta para o objetivo de obras. |
+| **Dinheiro na disputa** | Quem apresenta pode patrocinar o post (+1 ACREDITO por R$ 300) e o dono do alvo pode pagar direito de resposta (+1 DUVIDO por R$ 300), até 2 de cada lado. Financiar uma checagem custa R$ 700 e baixa a polarização para todo mundo. |
 | **Recuperação Judicial** | Quem não consegue pagar uma multa ou um impacto tem as obras leiloadas, depois entrega estados (um a cada R$ 200) e, se nem isso fechar a conta, é eliminado. |
 | **Cartas de blindagem** | Proteger para sempre um estado seu; o custo coletivo é elevar a polarização. |
 | **Termômetro e trilha de rodadas** | Acompanhar o risco de derrota coletiva e o limite da partida. |
