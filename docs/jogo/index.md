@@ -35,7 +35,7 @@ O jogo torna visível uma dinâmica conhecida dos feeds: o que convence e engaja
 | **Papéis públicos** | Dar habilidades diferentes, como Influencer, Jornalista, Empresário e Checadora. |
 | **Objetivos secretos** | Criar condições individuais de vitória que os outros não conhecem. |
 | **Cartas de impacto** | Aplicar eventos históricos que mexem com dinheiro, território ou polarização. |
-| **Obras e licitações** | Investir em contratos que rendem dinheiro e ajudam a defender estados. |
+| **Obras e licitações** | Todo estado tem uma obra. Todas rendem dinheiro, mas só a obra pública defende o estado e conta para o objetivo de obras. |
 | **Cartas de blindagem** | Proteger para sempre um estado seu; o custo coletivo é elevar a polarização. |
 | **Termômetro e trilha de rodadas** | Acompanhar o risco de derrota coletiva e o limite da partida. |
 

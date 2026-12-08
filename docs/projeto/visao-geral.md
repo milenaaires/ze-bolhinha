@@ -23,7 +23,7 @@ Esse conceito foi a hipótese inicial da imersão. Depois, a equipe prototipou u
 
 ## Protótipo atual
 
-O protótipo funcional é um jogo local de 3 a 6 participantes, jogado no mesmo aparelho, com bots opcionais. Ele inclui mapa do Brasil, cartas de notícia e impacto, papéis, objetivos secretos, obras públicas e uma mecânica de blindagem. A versão online, para cada participante jogar no próprio computador, ainda é uma etapa futura e não faz parte do protótipo publicado.
+O protótipo funcional é um jogo local de 3 a 6 participantes, jogado no mesmo aparelho, com bots opcionais. Ele inclui mapa do Brasil, cartas de notícia e impacto, papéis, objetivos secretos, obras públicas e privadas e uma mecânica de blindagem. A versão online, para cada participante jogar no próprio computador, ainda é uma etapa futura e não faz parte do protótipo publicado.
 
 ## Critérios de necessidade
 
