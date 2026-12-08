@@ -182,9 +182,6 @@
       html += '<button class="btn roxo bloco" data-a="blindagem">Usar blindagem <small>— um estado seu fica imune · polarização +' +
         R.blindagemTermometro + "</small></button>";
     }
-    if (E.podeReencaminhar(g, g.vez)) {
-      html += '<button class="btn rosa bloco" data-a="reencaminhar">Reencaminhar fake desmentida <small>(' + g.fakesDesmentidas.length + " no descarte)</small></button>";
-    }
     html += '<button class="btn azul bloco" data-a="impacto">Carta de impacto <small>— um fato absurdo mexe na economia</small></button>';
     if (obras.length) {
       obras.forEach(function (o) {
@@ -211,7 +208,7 @@
     try {
       if (acao === "objetivo") { await verObjetivo(atual()); ocupado = false; return; }
       var fez = true;
-      if (acao === "noticia" || acao === "reencaminhar") fez = await fluxoNoticia(acao === "reencaminhar");
+      if (acao === "noticia") fez = await fluxoNoticia();
       else if (acao === "impacto") await fluxoImpacto();
       else if (acao === "blindagem") fez = await fluxoBlindagem();
       else if (acao === "obra") fez = await fluxoObra(obraId);
@@ -257,14 +254,14 @@
     });
   }
 
-  async function fluxoNoticia(reencaminhar, botAlvo) {
+  async function fluxoNoticia(botAlvo) {
     var j = atual();
     var alvo = botAlvo || await escolherAlvoHumano();
     atualizarMapa();
     if (!alvo) return false;
     painel("<h2>🗣️ " + nomeCor(j) + " quer " + alvo + '</h2><p class="dica">Notícia na mesa: debate e votação em andamento…</p>');
-    var carta = reencaminhar ? E.pegarFakeDesmentida(g) : E.comprarNoticia(g);
-    var escandalos = reencaminhar ? [] : g.blindagensCompradas.slice();
+    var carta = E.comprarNoticia(g);
+    var escandalos = g.blindagensCompradas.slice();
     if (escandalos.length) render();
 
     if (!j.bot) {
@@ -529,7 +526,7 @@
     painel("<h2>🤖 Vez de " + nomeCor(j) + '</h2><p class="dica">O bot está pensando…</p>');
     await sleep(900);
     var a = B.escolherAcao(g, g.vez);
-    if (a.acao === "noticia" || a.acao === "reencaminhar") await fluxoNoticia(a.acao === "reencaminhar", B.escolherAlvo(g, g.vez));
+    if (a.acao === "noticia") await fluxoNoticia(B.escolherAlvo(g, g.vez));
     else if (a.acao === "impacto") await fluxoImpacto();
     else if (a.acao === "blindagem") await fluxoBlindagem(a.uf);
     else if (a.acao === "obra") await fluxoObra(a.obra, true);

@@ -64,17 +64,17 @@
 
   var PAPEIS = [
     { id: "influencer", nome: "Influencer", icone: "📱",
-      poder: "Quando apresenta uma notícia, seus seguidores somam +1 voto ACREDITO." },
+      poder: "Quando apresenta uma notícia para tomar estado de outro jogador, seus seguidores somam +1 voto ACREDITO." },
     { id: "politico", nome: "Político", icone: "🎤",
-      poder: "Paga 30% menos em obras e em licitações que vencer." },
+      poder: "Paga 50% menos em obras e em licitações que vencer." },
     { id: "jornalista", nome: "Jornalista", icone: "📰",
-      poder: "Antes de votar, pode pagar R$ 100 para espiar o verso da notícia." },
+      poder: "Credibilidade: quando apresenta uma notícia FATO para tomar estado de outro jogador, soma +1 voto ACREDITO. Antes de votar, pode pagar R$ 100 para espiar o verso da notícia." },
     { id: "empresario", nome: "Empresário", icone: "💼",
-      poder: "Recebe +R$ 200 de renda a cada turno." },
+      poder: "Recebe +R$ 150 de renda a cada turno." },
     { id: "tiodozap", nome: "Tio do Zap", icone: "👴",
-      poder: "Pode reencaminhar uma FAKE já desmentida, em vez de comprar notícia nova." },
+      poder: "Grupo da família: quando apresenta uma notícia FAKE para tomar estado de outro jogador, soma +1 voto ACREDITO." },
     { id: "checadora", nome: "Checadora", icone: "🕶️",
-      poder: "Ganha R$ 200 do banco sempre que DUVIDA de uma notícia que era FAKE." }
+      poder: "Ganha R$ 200 do banco quando DUVIDA de uma FAKE em que a maioria acreditou. No máximo 1 vez por rodada." }
   ];
 
   // tipo: regiao (min estados da região), estados (total), obras, dinheiro, fatos, combo
@@ -122,12 +122,12 @@
     estadosIniciais: 3,
     renda: 200,
     rendaPorObra: 100,
-    rendaEmpresario: 200,
+    rendaEmpresario: 150,
     multaFakeDesmentida: 200,
     multaNegacionismo: 100,
     bonusChecadora: 200,
     custoEspiar: 100,
-    descontoPolitico: 0.3,
+    descontoPolitico: 0.5,
     lanceMinimoLicitacao: 0.5,
     termometroMax: 10,
     rodadasMax: 15,
