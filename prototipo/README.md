@@ -19,6 +19,7 @@ Não precisa instalar nada. Dê duplo clique nos arquivos:
 - **O algoritmo impulsiona o que a maioria acredita.** Se a maioria acreditar, você conquista o estado, seja a notícia verdadeira ou falsa.
 - Quando uma fake engana a mesa, o **termômetro de polarização** sobe: 1 ponto se só a maioria acreditou e 2 se todos acreditaram. Empate na votação (FATO ou FAKE) também sobe 1. Se ele chegar a 10, **todo mundo perde**.
 - Misturadas às notícias há 10 cartas de **escândalo (blindagem)**, 1 para cada 9 notícias. Quem tira guarda na mão e, num turno seguinte, pode blindar um estado seu para sempre. Em troca, o termômetro sobe **2** para todo mundo.
+- **Dinheiro compra alcance, não verdade.** Quem apresenta pode patrocinar o post (R$ 300 por +1 ACREDITO, até 2) e o dono do alvo pode pagar direito de resposta (R$ 300 por +1 DUVIDO, até 2). Como ação do turno, dá para financiar uma checagem (R$ 700): o termômetro baixa 1 para todo mundo.
 - Também há fatos históricos absurdos e reais (Jânio e o biquíni, o rinoceronte Cacareco), obras (públicas e de investimento privado) e licitações.
 
 ## Conteúdo e fontes
@@ -50,11 +51,12 @@ tests/termometro.js regras do termômetro de polarização
 tests/poderes.js    poderes dos personagens
 tests/renda.js      renda detalhada e extrato do dinheiro
 tests/painel.js     progresso do objetivo e painéis do jogador
+tests/gastos.js     post patrocinado, direito de resposta e checagem financiada
 ```
 
 Para mudar valores (dinheiro inicial, multas, tamanho do termômetro, número de rodadas), edite `REGRAS` em `js/data.js`.
 
-Para testar o equilíbrio do jogo, rode `node tests/simular.js 500`. Ele mostra como as partidas terminam e quais objetivos vencem mais. Para conferir as regras, rode `node tests/termometro.js`, `node tests/poderes.js`, `node tests/renda.js` e `node tests/painel.js`.
+Para testar o equilíbrio do jogo, rode `node tests/simular.js 500`. Ele mostra como as partidas terminam e quais objetivos vencem mais. Para conferir as regras, rode `node tests/termometro.js`, `node tests/poderes.js`, `node tests/renda.js`, `node tests/painel.js` e `node tests/gastos.js`.
 
 ## Créditos
 
