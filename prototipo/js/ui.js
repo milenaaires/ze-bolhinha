@@ -71,6 +71,7 @@
 
   /* ---------- Mapa ---------- */
   var OFFSET = { GO: [-22, 8], MG: [0, 6], PE: [12, 0], DF: [6, -2], RJ: [6, 4], ES: [8, 0], SE: [8, 2], AL: [10, 0], PB: [10, 0], RN: [6, -4], SC: [6, 0] };
+  var centros = {}; // centros[uf] = [x, y] do selo do estado, no sistema do mapa
   function montarMapa() {
     var M = window.MAPA_BRASIL;
     var ns = "http://www.w3.org/2000/svg";
@@ -101,6 +102,7 @@
       var bb = svg.querySelector('path[data-uf="' + uf + '"]').getBBox();
       var off = OFFSET[uf] || [0, 0];
       var cx = bb.x + bb.width / 2 + off[0], cy = bb.y + bb.height / 2 + off[1];
+      centros[uf] = [cx, cy];
       var s = document.createElementNS(ns, "g");
       s.setAttribute("class", "selo");
       s.setAttribute("data-uf", uf);
@@ -111,6 +113,59 @@
       s.addEventListener("click", function () { cliqueUF(uf); });
       gSelos.appendChild(s);
     });
+    var gPops = document.createElementNS(ns, "g");
+    gPops.setAttribute("class", "pops");
+    svg.appendChild(gPops);
+  }
+
+  /* ---------- Renda (#48) ---------- */
+  var DURACAO_POP = 2600;
+  /* Etiqueta pequena que sobe do ícone de obra do estado e some: "+R$ 100" na cor de quem recebeu. */
+  function popNoMapa(uf, texto, cor, atraso) {
+    var camada = document.querySelector("svg.mapa .pops"), c = centros[uf];
+    if (!camada || !c) return;
+    var x = c[0] + 13, y = c[1] - 25, w = 10 + texto.length * 4.4;
+    var pop = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    pop.setAttribute("class", "renda-pop");
+    pop.style.animationDelay = atraso + "ms";
+    pop.innerHTML = '<rect x="' + (x - w / 2) + '" y="' + (y - 7) + '" width="' + w + '" height="14" rx="7" fill="' + cor + '"/>' +
+      '<text x="' + x + '" y="' + y + '">' + esc(texto) + "</text>";
+    camada.appendChild(pop);
+    setTimeout(function () { pop.remove(); }, DURACAO_POP + atraso);
+  }
+  var ganhoNoSaldo = null; // { idx, valor, ate }: o "+R$" que flutua sobre o saldo de quem acabou de receber a renda
+  /* Mostra de onde veio a renda que acabou de entrar: cada obra solta "+R$ 100" no mapa e o total sobe do saldo. */
+  function anunciarRenda() {
+    var det = g.rendaDetalhe;
+    if (!det || det.idx !== g.vez || g.fim) return;
+    var cor = g.jogadores[det.idx].cor;
+    det.itens.filter(function (it) { return it.tipo === "obra"; }).forEach(function (it, k) {
+      popNoMapa(it.uf, "+" + brl(it.valor), cor, 150 + k * 140);
+    });
+    ganhoNoSaldo = { idx: det.idx, valor: det.total, ate: Date.now() + DURACAO_POP };
+    render();
+  }
+  /* Lucro ou prejuízo na rodada, com o extrato no título: "Renda +R$ 500 · Fake desmentida −R$ 200". */
+  function chipBalanco(j) {
+    var b = E.balancoDaRodada(g, j.idx);
+    if (!b.itens.length) return "";
+    var porMotivo = {}, ordem = [];
+    b.itens.forEach(function (m) {
+      if (!(m.motivo in porMotivo)) { porMotivo[m.motivo] = 0; ordem.push(m.motivo); }
+      porMotivo[m.motivo] += m.valor;
+    });
+    var titulo = "Na rodada: " + ordem.map(function (k) {
+      return k.charAt(0).toUpperCase() + k.slice(1) + " " + (porMotivo[k] < 0 ? "−" : "+") + brl(Math.abs(porMotivo[k]));
+    }).join(" · ");
+    var cls = b.total > 0 ? "pos" : b.total < 0 ? "neg" : "";
+    return '<span class="balanco ' + cls + '" title="' + esc(titulo) + '">' + (b.total > 0 ? "+" : b.total < 0 ? "−" : "±") +
+      brl(Math.abs(b.total)).replace("R$ ", "") + "</span>";
+  }
+  function flutuanteDoSaldo(j) {
+    if (!ganhoNoSaldo || ganhoNoSaldo.idx !== j.idx) return "";
+    var falta = ganhoNoSaldo.ate - Date.now();
+    if (falta <= 0) { ganhoNoSaldo = null; return ""; }
+    return '<span class="ganho" aria-hidden="true" style="animation-delay:' + (falta - DURACAO_POP) + 'ms">+' + brl(ganhoNoSaldo.valor) + "</span>";
   }
   function atualizarMapa() {
     var svg = document.querySelector("svg.mapa");
@@ -155,14 +210,14 @@
 
     $("jogadores").innerHTML = g.jogadores.map(function (j) {
       var p = E.papel(j.papel);
-      return '<div class="jogador' + (j.idx === g.vez && !g.fim ? " vez" : "") + (j.eliminado ? " eliminado" : "") + '">' +
+      return '<div class="jogador' + (j.idx === g.vez && !g.fim ? " vez" : "") + (j.eliminado ? " eliminado" : "") + '" data-idx="' + j.idx + '">' +
         '<span class="cor" style="background:' + j.cor + '"></span>' +
         '<div><div class="nome">' + esc(j.nome) + (j.bot ? '<span class="tag bot">bot</span>' : "") +
         (j.eliminado ? '<span class="tag eliminado">eliminado</span>' : j.idx === g.vez && !g.fim ? '<span class="tag">vez</span>' : "") + "</div>" +
         '<div class="meta">' + A.ICONES_PAPEL[p.id] + " " + p.nome + " · " + E.estadosDe(g, j.idx).length + " estados · " +
         E.contratosDe(g, j.idx) + " obras (" + E.contratosPublicosDe(g, j.idx) + " públicas)" +
         (j.blindagens.length ? ' · <span title="Cartas de blindagem na mão">Blindagens: ' + j.blindagens.length + "</span>" : "") + "</div></div>" +
-        '<div class="grana" title="Dinheiro">' + brl(j.dinheiro) + "</div></div>";
+        '<div class="grana" title="Dinheiro">' + brl(j.dinheiro) + flutuanteDoSaldo(j) + (j.eliminado ? "" : chipBalanco(j)) + "</div></div>";
     }).join("");
 
     $("log").innerHTML = g.log.slice(-40).reverse().map(function (l) {
@@ -177,7 +232,8 @@
     var j = atual();
     var obras = E.obrasDisponiveis(g, g.vez);
     var html = '<h2>Vez de ' + nomeCor(j) + "</h2>" +
-      '<p class="dica">Recebeu ' + brl(g.rendaDoTurno) + " de renda. Escolha <b>uma</b> ação:</p>" +
+      '<p class="dica recibo">Renda <b>+' + brl(g.rendaDoTurno) + "</b>: " + esc(E.descreverRenda(g.rendaDetalhe)) + ".</p>" +
+      '<p class="dica">Escolha <b>uma</b> ação:</p>' +
       '<div class="acoes">' +
       '<button class="btn verde bloco" data-a="noticia"' + (E.alvosValidos(g, g.vez).length ? "" : " disabled") +
       '>Apresentar notícia <small>— convença a mesa e conquiste um estado</small></button>';
@@ -698,6 +754,7 @@
   async function turnoBot() {
     var j = atual();
     painel("<h2>🤖 Vez de " + nomeCor(j) + '</h2><p class="dica">O bot está pensando…</p>');
+    anunciarRenda();
     await sleep(900);
     var a = B.escolherAcao(g, g.vez);
     if (a.acao === "noticia") await fluxoNoticia(B.escolherAlvo(g, g.vez));
@@ -728,6 +785,7 @@
       await passarPara(j, "É a sua vez de jogar.");
     }
     painelHumano();
+    anunciarRenda();
   }
 
   function telaFinal() {
