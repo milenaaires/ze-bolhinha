@@ -26,7 +26,10 @@
     impacto: ["Isso aconteceu de verdade, acredita?", "A história do Brasil é mais doida que fake news."],
     obra: ["Obra pública! Será que fica pronta antes da próxima eleição?"],
     obraPrivada: ["Investimento privado! Rende igual, mas não defende o estado nem conta para o objetivo de obras públicas."],
-    blindagem: ["Estado blindado! Ali ninguém mais escuta o outro lado…", "Bolha fechada: protege o seu, mas esquenta o país inteiro."]
+    blindagem: ["Estado blindado! Ali ninguém mais escuta o outro lado…", "Bolha fechada: protege o seu, mas esquenta o país inteiro."],
+    patrocinio: ["Post patrocinado! Quem paga aparece mais no feed.", "Dinheiro compra alcance. Mas convence?"],
+    resposta: ["Direito de resposta! O outro lado também pagou para ser ouvido."],
+    checagem: ["Checagem financiada. Esfriar o país custa caro, e alguém tem que pagar.", "Uma agência de checagem entrou em campo: o termômetro baixou."]
   };
   function falar(chave) {
     var arr = FALAS[chave] || [chave];
@@ -301,6 +304,8 @@
         R.blindagemTermometro + "</small></button>";
     }
     html += '<button class="btn azul bloco" data-a="impacto">Carta de impacto <small>— um fato absurdo mexe na economia</small></button>';
+    html += '<button class="btn bloco" data-a="checagem"' + (E.podeFinanciarChecagem(g) ? "" : " disabled") + ">Financiar checagem <small>— " +
+      brl(R.custoChecagem) + ", a polarização baixa " + R.checagemTermometro + "</small></button>";
     if (obras.length) {
       obras.forEach(function (o) {
         var preco = E.precoObra(g, g.vez, o);
@@ -328,6 +333,7 @@
       if (acao === "noticia") fez = await fluxoNoticia();
       else if (acao === "impacto") await fluxoImpacto();
       else if (acao === "blindagem") fez = await fluxoBlindagem();
+      else if (acao === "checagem") fez = await fluxoChecagem();
       else if (acao === "obra") fez = await fluxoObra(obraId);
       else if (acao === "licitacao") await fluxoLicitacao(obraId);
       ocupado = false;
@@ -382,15 +388,18 @@
           '<p class="dica">🗣️ <b>Conte do seu jeito:</b> a mesa não vai ver esta manchete até a checagem. ' +
           "Você pode reformular, enfatizar uma parte, omitir detalhes ou carregar no tom. Só não troque o assunto: se a maioria achar que você passou do ponto, pode contestar na checagem.</p>" +
           '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">' +
-          RD.noticiaFrente(carta) + RD.noticiaVerso(carta) + "</div>",
-        botoes: [{ txt: "Esconder e começar o debate", cls: "verde" }]
-      });
+          RD.noticiaFrente(carta) + RD.noticiaVerso(carta) + "</div>" + ofertaPatrocinio(j),
+        botoes: botoesDePagos(j, R.custoPatrocinio, "Esconder e começar o debate", "Patrocinar", "verde")
+      }).then(function (n) { for (var k = 0; k < (n || 0); k++) E.patrocinar(g); });
     } else {
       if (escandalos.length) await avisoEscandalo(j, escandalos);
+      while (B.querPatrocinar(g, g.vez, carta, alvo)) E.patrocinar(g);
       falar(j.nome + " (bot) quer " + alvo + ". Leiam a manchete em voz alta e decidam!");
     }
 
+    if (E.pagosAgora(g).patrocinio) { render(); falar("patrocinio"); }
     await debate(carta, alvo, j);
+    await direitoDeResposta(alvo);
     var votos = await votacao(carta, alvo);
     var donoAntes = g.dono[alvo];
     var res = E.resolverNoticia(g, carta, alvo, votos.votos);
@@ -407,7 +416,82 @@
 
   /* O que a mesa vê: a manchete original quando quem apresenta é bot; senão, só a versão contada. */
   function cartaNaMesa(carta, alvo, j) {
-    return j.bot ? RD.noticiaFrente(carta, { alvo: alvo }) : RD.noticiaContada(carta, { alvo: alvo, quem: j.nome });
+    return (j.bot ? RD.noticiaFrente(carta, { alvo: alvo }) : RD.noticiaContada(carta, { alvo: alvo, quem: j.nome })) + seloDePagos(alvo);
+  }
+
+  /* ---------- Novas formas de gastar dinheiro (#52) ---------- */
+  /* O que já foi pago nesta notícia, à vista de todos antes do voto. */
+  function seloDePagos(alvo) {
+    var p = E.pagosAgora(g), itens = [];
+    if (p.patrocinio) itens.push('<span class="pago patrocinio">Post patrocinado: +' + p.patrocinio + " ACREDITO</span>");
+    if (p.resposta) itens.push('<span class="pago resposta">Direito de resposta de ' + esc(g.jogadores[g.dono[alvo]].nome) + ": +" + p.resposta + " DUVIDO</span>");
+    return itens.length ? '<div class="pagos">' + itens.join("") + "</div>" : "";
+  }
+  function ofertaPatrocinio(j) {
+    if (j.dinheiro < R.custoPatrocinio) return "";
+    return '<p class="oferta-paga"><b>Quer patrocinar o post?</b> Cada ' + brl(R.custoPatrocinio) + " vira +1 ACREDITO na contagem, até " +
+      R.maxPagosPorNoticia + ". A mesa fica sabendo antes de votar e o dinheiro não volta, mesmo que a notícia não cole.</p>";
+  }
+  /* Botões "+1", "+2" e "sem pagar", até o que o saldo e o limite permitem. O valor de cada botão é quantos votos comprar.
+     Não pagar fica por último: é o botão principal e o que recebe o foco, para ninguém gastar sem querer. */
+  function botoesDePagos(j, custo, txtNada, txtPagar, cls) {
+    var max = Math.min(R.maxPagosPorNoticia, Math.floor(j.dinheiro / custo)), bs = [];
+    for (var n = 1; n <= max; n++) bs.push({ txt: txtPagar + " +" + n + " (" + brl(n * custo) + ")", valor: n });
+    bs.push({ txt: txtNada, cls: cls, valor: 0 });
+    return bs;
+  }
+  /* Direito de resposta: depois do debate, o dono do estado em disputa pode pagar votos DUVIDO. Decisão pública, na tela de todos. */
+  async function direitoDeResposta(alvo) {
+    var d = g.dono[alvo];
+    if (d === null || d === g.vez || !E.podeResponder(g, d, alvo)) return;
+    var dono = g.jogadores[d], n = 0;
+    if (dono.bot) {
+      while (B.querResponder(g, d, alvo)) { E.responder(g, d, alvo); n++; }
+    } else {
+      n = await modal({
+        titulo: "Direito de resposta",
+        html: "<p>" + nomeCor(dono) + ", " + esc(D.ESTADOS[alvo].nome) + " é seu. Quer pagar para responder? Cada " + brl(R.custoResposta) +
+          " vira +1 DUVIDO na contagem, até " + R.maxPagosPorNoticia + ". O dinheiro não volta, mesmo que a mesa duvide sem a sua ajuda.</p>" + seloDePagos(alvo),
+        botoes: botoesDePagos(dono, R.custoResposta, "Não responder", "Responder", "verde")
+      });
+      for (var k = 0; k < n; k++) E.responder(g, d, alvo);
+    }
+    if (!n) return;
+    render();
+    falar("resposta");
+    if (dono.bot) {
+      await modal({
+        titulo: "Direito de resposta de " + esc(dono.nome),
+        html: "<p>" + nomeCor(dono) + " pagou " + brl(n * R.custoResposta) + " para responder em " + alvo + ".</p>" + seloDePagos(alvo),
+        botoes: [{ txt: "Continuar", cls: "verde" }]
+      });
+    }
+  }
+  /* Financiar checagem: ação do turno. Baixa o termômetro de polarização para a mesa inteira. */
+  async function fluxoChecagem(bot) {
+    var j = atual(), depois = Math.max(0, g.termometro - R.checagemTermometro);
+    if (!bot) {
+      var ok = await modal({
+        titulo: "Financiar checagem",
+        html: "<p>Você paga " + brl(R.custoChecagem) + " e uma agência de checagem desmente os boatos que estão circulando. " +
+          "O termômetro de polarização vai de <b>" + g.termometro + "</b> para <b>" + depois + "/" + R.termometroMax + "</b>.</p>" +
+          '<p class="dica">Ajuda a mesa inteira, inclusive quem não pagou: se o termômetro estourar, todo mundo perde.</p>',
+        botoes: [{ txt: "Cancelar", valor: false }, { txt: "Financiar", cls: "verde", valor: true }]
+      });
+      if (!ok) return false;
+    }
+    E.financiarChecagem(g);
+    feito(j.idx, "Financiou uma checagem: polarização −" + R.checagemTermometro);
+    render();
+    falar("checagem");
+    if (bot) {
+      await modal({
+        titulo: esc(j.nome) + " financiou uma checagem",
+        html: "<p>" + nomeCor(j) + " pagou " + brl(R.custoChecagem) + ". O termômetro de polarização baixou para <b>" + g.termometro + "/" + R.termometroMax + "</b>.</p>",
+        botoes: [{ txt: "Continuar", cls: "verde" }]
+      });
+    }
+    return true;
   }
 
   function debate(carta, alvo, j) {
@@ -824,6 +908,7 @@
     if (a.acao === "noticia") await fluxoNoticia(B.escolherAlvo(g, g.vez));
     else if (a.acao === "impacto") await fluxoImpacto();
     else if (a.acao === "blindagem") await fluxoBlindagem(a.uf);
+    else if (a.acao === "checagem") await fluxoChecagem(true);
     else if (a.acao === "obra") await fluxoObra(a.obra, true);
     else if (a.acao === "licitacao") await fluxoLicitacao(a.obra);
     await fimDaAcao();
@@ -872,6 +957,9 @@
         "<div><b>" + s.fakesDesmentidas + "</b>fakes desmentidas</div>" +
         "<div><b>" + s.fatosDuvidados + "</b>votos duvidando de FATO</div>" +
         "<div><b>" + s.blindagens + "</b>estados blindados</div>" +
+        "<div><b>" + (s.patrocinios || 0) + "</b>votos comprados com post patrocinado</div>" +
+        "<div><b>" + (s.respostas || 0) + "</b>votos comprados com direito de resposta</div>" +
+        "<div><b>" + (s.checagens || 0) + "</b>checagens financiadas</div>" +
         "<div><b>" + s.recuperacoes + "</b>Recuperações Judiciais</div>" +
         "<div><b>" + s.estadosPerdidos + "</b>estados entregues à dívida</div>" +
         "<div><b>" + s.eliminacoes + "</b>jogadores eliminados</div>" +
