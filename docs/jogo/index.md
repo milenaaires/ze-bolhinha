@@ -36,6 +36,7 @@ O jogo torna visível uma dinâmica conhecida dos feeds: o que convence e engaja
 | **Objetivos secretos** | Criar condições individuais de vitória que os outros não conhecem. |
 | **Cartas de impacto** | Aplicar eventos históricos que mexem com dinheiro, território ou polarização. |
 | **Obras e licitações** | Todo estado tem uma obra. Todas rendem dinheiro, mas só a obra pública defende o estado e conta para o objetivo de obras. |
+| **Recuperação Judicial** | Quem não consegue pagar uma multa ou um impacto tem as obras leiloadas, depois entrega estados (um a cada R$ 200) e, se nem isso fechar a conta, é eliminado. |
 | **Cartas de blindagem** | Proteger para sempre um estado seu; o custo coletivo é elevar a polarização. |
 | **Termômetro e trilha de rodadas** | Acompanhar o risco de derrota coletiva e o limite da partida. |
 
@@ -45,7 +46,8 @@ O jogo torna visível uma dinâmica conhecida dos feeds: o que convence e engaja
 - Cada jogador começa com **R$ 1.000** e três estados sorteados.
 - A partida tem até **15 rodadas**. No início do turno, cada pessoa recebe R$ 200 e mais a renda dos contratos que possui.
 - Quem cumprir o próprio objetivo secreto vence imediatamente. Se o termômetro chegar a **10**, todo mundo perde; se as 15 rodadas terminarem, ganha quem dominar mais estados, com desempate por dinheiro.
-- As cartas de blindagem protegem um estado até o fim, mas aumentam o termômetro em **2**.
+- As cartas de blindagem protegem um estado até o fim, mas aumentam o termômetro em **2**. A blindagem só acaba se o dono for eliminado.
+- Quem não consegue pagar uma multa ou um impacto entra em **Recuperação Judicial**: paga o que tem, e a dívida leva as obras a leilão, depois estados (um a cada R$ 200) e, por fim, a eliminação. Se sobrar um só jogador ativo, ele vence.
 
 As instruções completas, exemplos e habilidades de cada papel estão no [manual do protótipo](demo/regras.html).
 
