@@ -10,8 +10,8 @@
       <div class="sub">notícias, influência e território</div>
     </div>
     <span class="espaco"></span>
-    <span class="rodada" id="rodada">Rodada 1/15</span>
-    <span class="termometro" title="Termômetro de polarização: sobe 1 quando a maioria acredita numa FAKE e 2 quando todos acreditam. Se chegar a 10, todo mundo perde.">
+    <span class="rodada" id="rodada">Rodada 1/10</span>
+    <span class="termometro" title="Termômetro de polarização: sobe 1 quando a maioria acredita numa FAKE, 2 quando todos acreditam e 1 quando a votação empata. Se chegar a 10, todo mundo perde.">
       <span class="termometro-titulo">Polarização</span> <span class="barra" id="termoBarra"></span> <span id="termoNum">0/10</span>
     </span>
     <nav>
@@ -19,19 +19,18 @@
       <a href="cartas.html" target="_blank">Cartas físicas</a>
     </nav>
   </header>
-  <div class="calcadao" aria-hidden="true"></div>
-
   <main class="jogo">
-    <section class="caixa mapa-wrap">
+    <section class="palco mapa-wrap">
       <div id="mapa"></div>
       <div class="mapa-legenda" id="legenda"></div>
       <div class="narrador" aria-live="polite">
         <span class="logo" id="logoNarrador"></span>
         <div class="fala" id="fala">O jogo do algoritmo: conquiste território convencendo a mesa.</div>
       </div>
+      <aside class="bolha vidro vidro-forte" id="bolha" aria-label="Seu painel: objetivo, habilidade e dinheiro" hidden></aside>
     </section>
 
-    <aside style="display:grid; gap:16px; align-content:start;">
+    <aside class="lateral">
       <section class="caixa">
         <h2>Jogadores</h2>
         <div class="jogadores" id="jogadores"></div>
@@ -58,4 +57,6 @@
   <script src="js/render.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/bots.js"></script>
+  <script src="js/painel.js"></script>
+  <script src="js/vidro.js"></script>
   <script src="js/ui.js"></script>

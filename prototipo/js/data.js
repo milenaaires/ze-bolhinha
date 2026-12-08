@@ -64,48 +64,63 @@
 
   var PAPEIS = [
     { id: "influencer", nome: "Influencer", icone: "📱",
-      poder: "Quando apresenta uma notícia, seus seguidores somam +1 voto ACREDITO." },
+      poder: "Quando apresenta uma notícia para tomar estado de outro jogador, seus seguidores somam +1 voto ACREDITO." },
     { id: "politico", nome: "Político", icone: "🎤",
-      poder: "Paga 30% menos em obras e em licitações que vencer." },
+      poder: "Paga 50% menos em obras e em licitações que vencer." },
     { id: "jornalista", nome: "Jornalista", icone: "📰",
-      poder: "Antes de votar, pode pagar R$ 100 para espiar o verso da notícia." },
+      poder: "Credibilidade: quando apresenta uma notícia FATO para tomar estado de outro jogador, soma +1 voto ACREDITO. Antes de votar, pode pagar R$ 100 para espiar o verso da notícia." },
     { id: "empresario", nome: "Empresário", icone: "💼",
-      poder: "Recebe +R$ 200 de renda a cada turno." },
+      poder: "Recebe +R$ 150 de renda a cada turno." },
     { id: "tiodozap", nome: "Tio do Zap", icone: "👴",
-      poder: "Pode reencaminhar uma FAKE já desmentida, em vez de comprar notícia nova." },
+      poder: "Grupo da família: quando apresenta uma notícia FAKE para tomar estado de outro jogador, soma +1 voto ACREDITO." },
     { id: "checadora", nome: "Checadora", icone: "🕶️",
-      poder: "Ganha R$ 200 do banco sempre que DUVIDA de uma notícia que era FAKE." }
+      poder: "Ganha R$ 200 do banco quando DUVIDA de uma FAKE em que a maioria acreditou. No máximo 1 vez por rodada." }
   ];
 
   // tipo: regiao (min estados da região), estados (total), obras, dinheiro, fatos, combo
   var OBJETIVOS = [
     { id: "nordeste", texto: "Domine 6 estados do Nordeste.", tipo: "regiao", regiao: "Nordeste", min: 6 },
     { id: "norte", texto: "Domine 5 estados do Norte.", tipo: "regiao", regiao: "Norte", min: 5 },
-    { id: "sudeste_sul", texto: "Domine todo o Sudeste e mais 1 estado do Sul.", tipo: "combo",
-      partes: [{ regiao: "Sudeste", min: 4 }, { regiao: "Sul", min: 1 }] },
+    { id: "sudeste_sul", texto: "Domine 3 estados do Sudeste e mais 1 estado do Sul.", tipo: "combo",
+      partes: [{ regiao: "Sudeste", min: 3 }, { regiao: "Sul", min: 1 }] },
     { id: "sul_ms", texto: "Domine todo o Sul e o Mato Grosso do Sul.", tipo: "lista", ufs: ["PR", "SC", "RS", "MS"] },
-    { id: "centro", texto: "Domine todo o Centro-Oeste e o Tocantins.", tipo: "lista", ufs: ["MT", "MS", "GO", "DF", "TO"] },
-    { id: "estados", texto: "Domine 10 estados quaisquer.", tipo: "estados", min: 10 },
+    { id: "centro", texto: "Domine todo o Centro-Oeste.", tipo: "lista", ufs: ["MT", "MS", "GO", "DF"] },
+    { id: "estados", texto: "Domine 8 estados quaisquer.", tipo: "estados", min: 8 },
     { id: "obras", texto: "Tenha 4 contratos de obras públicas.", tipo: "obras", min: 4 },
-    { id: "dinheiro", texto: "Junte R$ 4.000 no bolso.", tipo: "dinheiro", min: 4000 },
-    { id: "fatos", texto: "Conquiste 4 estados usando notícias que eram FATO.", tipo: "fatos", min: 4 }
+    { id: "dinheiro", texto: "Junte R$ 3.200 no bolso.", tipo: "dinheiro", min: 3200 },
+    { id: "fatos", texto: "Conquiste 3 estados usando notícias que eram FATO.", tipo: "fatos", min: 3 }
   ];
 
+  // tipo "publica": defende o estado (+1 DUVIDO) e conta para o objetivo de obras.
+  // tipo "privada": rende igual, mas não defende e não conta para o objetivo.
   var OBRAS = [
-    { id: "ponte", nome: "Ponte que liga nada a lugar nenhum", uf: "RJ", preco: 800, icone: "🌉" },
-    { id: "transposicao", nome: "Transposição de rio", uf: "PE", preco: 900, icone: "🚰" },
-    { id: "estadio", nome: "Estádio padrão Copa", uf: "AM", preco: 1000, icone: "🏟️" },
-    { id: "rodoanel", nome: "Rodoanel que nunca termina", uf: "SP", preco: 1000, icone: "🛣️" },
-    { id: "ferrovia", nome: "Ferrovia da soja", uf: "MT", preco: 900, icone: "🚂" },
-    { id: "porto", nome: "Porto de águas profundas", uf: "BA", preco: 800, icone: "⚓" },
-    { id: "metro", nome: "Metrô de 3 estações", uf: "MG", preco: 700, icone: "🚇" },
-    { id: "eolico", nome: "Parque eólico", uf: "RN", preco: 600, icone: "🌬️" },
-    { id: "usina", nome: "Usina hidrelétrica", uf: "PA", preco: 1000, icone: "⚡" },
-    { id: "aeroporto", nome: "Aeroporto internacional", uf: "DF", preco: 700, icone: "✈️" },
-    { id: "ponte_sul", nome: "Ponte estaiada", uf: "SC", preco: 700, icone: "🌁" },
-    { id: "canal", nome: "Canal de irrigação", uf: "CE", preco: 600, icone: "💧" },
-    { id: "bondinho", nome: "Teleférico turístico", uf: "PR", preco: 600, icone: "🚡" },
-    { id: "hospital", nome: "Hospital regional", uf: "GO", preco: 700, icone: "🏥" }
+    { id: "ponte", nome: "Ponte que liga nada a lugar nenhum", uf: "RJ", tipo: "publica", preco: 800, icone: "🌉" },
+    { id: "transposicao", nome: "Transposição de rio", uf: "PE", tipo: "publica", preco: 900, icone: "🚰" },
+    { id: "estadio", nome: "Estádio padrão Copa", uf: "AM", tipo: "publica", preco: 1000, icone: "🏟️" },
+    { id: "rodoanel", nome: "Rodoanel que nunca termina", uf: "SP", tipo: "publica", preco: 1000, icone: "🛣️" },
+    { id: "ferrovia", nome: "Ferrovia da soja", uf: "MT", tipo: "privada", preco: 900, icone: "🚂" },
+    { id: "porto", nome: "Porto de águas profundas", uf: "BA", tipo: "publica", preco: 800, icone: "⚓" },
+    { id: "metro", nome: "Metrô de 3 estações", uf: "MG", tipo: "privada", preco: 700, icone: "🚇" },
+    { id: "eolico", nome: "Parque eólico", uf: "RN", tipo: "publica", preco: 600, icone: "🌬️" },
+    { id: "usina", nome: "Usina hidrelétrica", uf: "PA", tipo: "publica", preco: 1000, icone: "⚡" },
+    { id: "aeroporto", nome: "Aeroporto internacional", uf: "DF", tipo: "publica", preco: 700, icone: "✈️" },
+    { id: "ponte_sul", nome: "Ponte estaiada", uf: "SC", tipo: "publica", preco: 700, icone: "🌁" },
+    { id: "canal", nome: "Canal de irrigação", uf: "CE", tipo: "publica", preco: 600, icone: "💧" },
+    { id: "bondinho", nome: "Teleférico turístico", uf: "PR", tipo: "privada", preco: 600, icone: "🚡" },
+    { id: "hospital", nome: "Hospital regional", uf: "GO", tipo: "publica", preco: 700, icone: "🏥" },
+    { id: "rodovia_eleicao", nome: "Rodovia asfaltada só em ano de eleição", uf: "RO", tipo: "publica", preco: 800, icone: "🚧" },
+    { id: "ponte_binacional", nome: "Ponte binacional que esperou anos pela aduana", uf: "AP", tipo: "publica", preco: 700, icone: "🛃" },
+    { id: "hotel_selva", nome: "Hotel de selva com wi-fi via satélite", uf: "AC", tipo: "privada", preco: 700, icone: "🏨" },
+    { id: "shopping", nome: "Shopping de fronteira", uf: "RR", tipo: "privada", preco: 600, icone: "🛍️" },
+    { id: "condominio", nome: "Condomínio na beira do lago da usina", uf: "TO", tipo: "privada", preco: 700, icone: "🏘️" },
+    { id: "foguetes", nome: "Base de foguetes que nunca decola", uf: "MA", tipo: "publica", preco: 1000, icone: "🚀" },
+    { id: "parque_solar", nome: "Parque solar no sertão", uf: "PI", tipo: "privada", preco: 700, icone: "☀️" },
+    { id: "resort", nome: "Resort pé na areia", uf: "PB", tipo: "privada", preco: 600, icone: "🏖️" },
+    { id: "usina_acucar", nome: "Usina de açúcar com selo verde", uf: "AL", tipo: "privada", preco: 700, icone: "🌾" },
+    { id: "plataforma", nome: "Plataforma de petróleo", uf: "SE", tipo: "privada", preco: 900, icone: "🛢️" },
+    { id: "celulose", nome: "Fábrica de celulose", uf: "MS", tipo: "privada", preco: 800, icone: "🌲" },
+    { id: "porto_minerio", nome: "Porto de minério", uf: "ES", tipo: "privada", preco: 800, icone: "⛴️" },
+    { id: "vinicola", nome: "Vinícola com enoturismo", uf: "RS", tipo: "privada", preco: 600, icone: "🍇" }
   ];
 
   var CORES = [
@@ -122,17 +137,27 @@
     estadosIniciais: 3,
     renda: 200,
     rendaPorObra: 100,
-    rendaEmpresario: 200,
+    rendaEmpresario: 150,
     multaFakeDesmentida: 200,
     multaNegacionismo: 100,
+    multaContestacao: 200,
     bonusChecadora: 200,
     custoEspiar: 100,
-    descontoPolitico: 0.3,
+    descontoPolitico: 0.5,
     lanceMinimoLicitacao: 0.5,
     termometroMax: 10,
-    rodadasMax: 15,
-    tempoDebate: 60,
-    blindagemTermometro: 2
+    rodadasMax: 10,
+    tempoDebate: 45,
+    tempoContestar: 10,
+    blindagemTermometro: 2,
+    valorPorEstadoRecuperacao: 200,
+    empateTermometro: 1,
+    // Novas formas de gastar dinheiro (#52)
+    custoPatrocinio: 300, // post patrocinado: quem apresenta paga e ganha +1 ACREDITO
+    custoResposta: 300, // direito de resposta: o dono do estado em disputa paga e ganha +1 DUVIDO
+    maxPagosPorNoticia: 2, // cada lado compra até 2 votos extras por notícia
+    custoChecagem: 700, // financiar checagem: ação do turno que baixa o termômetro
+    checagemTermometro: 1
   };
 
   root.ZB_DATA = { ESTADOS: ESTADOS, VIZINHOS: VIZINHOS, PAPEIS: PAPEIS, OBJETIVOS: OBJETIVOS,

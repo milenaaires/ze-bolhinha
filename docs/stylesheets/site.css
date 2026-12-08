@@ -59,3 +59,74 @@ body,
 @media (min-width: 76.25em) {
   .md-sidebar--primary { border-right: 1px solid #dedbd0; }
 }
+
+/* Vidro líquido (#54): o site acompanha o visual do jogo, com painéis de vidro sobre manchas de cor. */
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #e3e9e2;
+  --zb-campo: radial-gradient(70vmax 55vmax at -5% -10%, rgba(35, 72, 61, .26), transparent 62%),
+    radial-gradient(55vmax 45vmax at 105% 5%, rgba(208, 173, 98, .32), transparent 60%),
+    radial-gradient(60vmax 50vmax at 95% 105%, rgba(64, 95, 120, .26), transparent 62%),
+    radial-gradient(45vmax 40vmax at 5% 100%, rgba(154, 87, 79, .18), transparent 60%);
+  --zb-vidro: rgba(248, 250, 245, .55);
+  --zb-vidro-borda: rgba(255, 255, 255, .7);
+  --zb-vidro-sombra: 0 12px 36px rgba(19, 44, 36, .13), inset 0 1px 0 rgba(255, 255, 255, .85);
+}
+[data-md-color-scheme="slate"] {
+  --zb-campo: radial-gradient(70vmax 55vmax at -5% -10%, rgba(64, 130, 104, .22), transparent 62%),
+    radial-gradient(55vmax 45vmax at 105% 5%, rgba(208, 173, 98, .16), transparent 60%),
+    radial-gradient(60vmax 50vmax at 95% 105%, rgba(64, 95, 120, .3), transparent 62%);
+  --zb-vidro: rgba(36, 48, 42, .55);
+  --zb-vidro-borda: rgba(255, 255, 255, .1);
+  --zb-vidro-sombra: 0 12px 36px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+body {
+  background-image: var(--zb-campo);
+  background-attachment: fixed;
+}
+.md-header {
+  background-color: rgba(25, 56, 47, .74);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: 0 10px 30px rgba(19, 44, 36, .2), inset 0 -1px 0 rgba(255, 255, 255, .12);
+}
+.md-main__inner { margin-top: 1.4rem; }
+.md-content {
+  margin-bottom: 1.4rem;
+  background: var(--zb-vidro);
+  border: 1px solid var(--zb-vidro-borda);
+  border-radius: 24px;
+  box-shadow: var(--zb-vidro-sombra);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+.md-typeset .admonition, .md-typeset details {
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .28);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.md-typeset table:not([class]) { border-radius: 14px; overflow: hidden; border: 1px solid var(--zb-vidro-borda); }
+.md-typeset table:not([class]) th { background: rgba(233, 229, 218, .7); }
+[data-md-color-scheme="slate"] .md-typeset table:not([class]) th { background: rgba(255, 255, 255, .06); }
+.md-typeset a.md-button {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 2px 8px rgba(19, 44, 36, .08);
+}
+.md-typeset a.md-button--primary { color: #fff; background: #23483d; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 4px 14px rgba(19, 44, 36, .22); }
+.md-typeset img[alt^="Ilustração"],
+.md-typeset img[alt^="Fluxo"],
+.md-typeset img[alt^="Cartas"] { border-radius: 18px; border-color: var(--zb-vidro-borda); }
+.md-search__form { border-radius: 999px; }
+@media (min-width: 76.25em) {
+  .md-sidebar--primary { border-right: 0; }
+  .md-sidebar .md-nav .md-nav__title { background: transparent; box-shadow: none; }
+}
+[data-md-color-scheme="slate"] .md-typeset h1 { color: #c6d7c9; }
+[data-md-color-scheme="slate"] .md-typeset a.md-button:not(.md-button--primary) {
+  color: #e9e6dc;
+  background: rgba(255, 255, 255, .08);
+  border-color: rgba(255, 255, 255, .28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+[data-md-color-scheme="slate"] .md-typeset a.md-button--primary { background: #2f6150; border-color: #2f6150; }

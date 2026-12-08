@@ -38,6 +38,7 @@
       '<div class="cab"><span>CHECAGEM</span><span>' + (c.ano ? esc(c.ano) : "") + '</span></div>' +
       '<div class="corpo">' +
       '<div><span class="carimbo ' + c.tipo + '">' + c.tipo + '</span></div>' +
+      (c.inventada ? '<div class="selo-inventada">boato criado para o jogo</div>' : "") +
       '<div class="explica">' + esc(c.explicacao) + '</div>' +
       '<div class="fonte">Fonte: ' + (c.fonte_url
         ? '<a href="' + esc(c.fonte_url) + '" target="_blank" rel="noopener">' + esc(c.fonte_nome || c.fonte_url) + "</a>"
@@ -103,14 +104,18 @@
   }
 
   function obra(o) {
-    return '<div class="carta obra">' +
-      '<div class="cab"><span>OBRA PÚBLICA</span><span>' + o.uf + '</span></div>' +
+    var privada = o.tipo === "privada";
+    var efeito = privada
+      ? "Rende R$ 100 por turno a quem tem o contrato · não conta para o objetivo de obras públicas e não defende o estado."
+      : "Rende R$ 100 por turno a quem tem o contrato · +1 voto DUVIDO na defesa do estado.";
+    return '<div class="carta obra' + (privada ? " privada" : "") + '">' +
+      '<div class="cab"><span>' + (privada ? "INVESTIMENTO PRIVADO" : "OBRA PÚBLICA") + '</span><span>' + o.uf + '</span></div>' +
       '<div class="corpo" style="text-align:center;align-items:center">' +
       '<div class="obra-selo">CONTRATO</div>' +
       '<div style="font-weight:900;font-size:17px;line-height:1.2">' + esc(o.nome) + '</div>' +
       '<div style="font-size:13px">' + esc(D.ESTADOS[o.uf].nome) + '</div>' +
       '<div style="font-family:var(--display);font-size:20px">' + brl(o.preco) + '</div>' +
-      '<div style="font-size:12px">Rende R$ 100 por turno a quem tem o contrato · +1 voto DUVIDO na defesa do estado.<br>' +
+      '<div style="font-size:12px">' + efeito + '<br>' +
       'Licitação: lance mínimo ' + brl(Math.round(o.preco * D.REGRAS.lanceMinimoLicitacao / 100) * 100) + '</div>' +
       '</div></div>';
   }

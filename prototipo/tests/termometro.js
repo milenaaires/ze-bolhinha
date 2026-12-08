@@ -45,8 +45,8 @@ caso("4 jogadores, 2 acreditam e 1 duvida: +1", () => {
   assert.strictEqual(res.termometro, 1);
 });
 
-caso("Influencer com 1 acredito e 1 duvido: impulsiona, mas só +1", () => {
-  const m = mesa(3, "influencer"), res = jogar(m, FAKE, [true, false]);
+caso("Influencer contra estado de outro jogador, com 1 acredito e 1 duvido: impulsiona, mas só +1", () => {
+  const m = mesa(3, "influencer"), res = (m.g.dono[m.alvo] = 2, jogar)(m, FAKE, [true, false]);
   assert.strictEqual(res.impulsionou, true);
   assert.strictEqual(res.unanime, false);
   assert.strictEqual(m.g.termometro, 1);
@@ -61,11 +61,45 @@ caso("termômetro em 9 e todos acreditam: fica em 10 e a partida termina por Pol
   assert.strictEqual(m.g.fim && m.g.fim.tipo, "termometro");
 });
 
-caso("empate não mexe no termômetro", () => {
+caso("empate numa FAKE: não impulsiona, termômetro +1 e o apresentador paga a multa", () => {
   const m = mesa(3, null, 4), res = jogar(m, FAKE, [true, false]);
   assert.strictEqual(res.impulsionou, false);
+  assert.strictEqual(res.empate, true);
+  assert.strictEqual(m.g.termometro, 5);
+  assert.strictEqual(res.termometro, 1);
+  assert.ok(res.multas.some(x => x.idx === 0 && x.motivo === "fake desmentida"));
+});
+
+caso("empate num FATO: não impulsiona, termômetro +1 e quem duvidou paga negacionismo", () => {
+  const m = mesa(3, null, 4), res = jogar(m, FATO, [true, false]);
+  assert.strictEqual(res.impulsionou, false);
+  assert.strictEqual(m.g.termometro, 5);
+  assert.strictEqual(res.termometro, 1);
+  assert.ok(res.multas.some(x => x.motivo === "negacionismo"));
+});
+
+caso("termômetro em 9 e empate: fica em 10 e a partida termina por Polarização", () => {
+  const m = mesa(3, null, 9), res = jogar(m, FATO, [true, false]);
+  assert.strictEqual(m.g.termometro, 10);
+  assert.strictEqual(res.termometro, 1);
+  E.encerrarTurno(m.g);
+  assert.strictEqual(m.g.fim && m.g.fim.tipo, "termometro");
+});
+
+caso("empate criado pela defesa de obra (Influencer 1×1 + obra): +1", () => {
+  const m = mesa(3, "influencer", 4);
+  m.g.dono[m.alvo] = 1; m.g.obras[m.alvo] = { id: "ponte", contratado: null }; // obra pública: só ela defende
+  const res = jogar(m, FATO, [true, false]);
+  assert.strictEqual(res.acredito, 2);
+  assert.strictEqual(res.duvido, 2);
+  assert.strictEqual(res.empate, true);
+  assert.strictEqual(m.g.termometro, 5);
+});
+
+caso("maioria sem empate (2×1) não ganha o +1 do empate", () => {
+  const m = mesa(4, null, 4), res = jogar(m, FATO, [true, true, false]);
+  assert.strictEqual(res.empate, false);
   assert.strictEqual(m.g.termometro, 4);
-  assert.strictEqual(res.termometro, 0);
 });
 
 caso("fake derrotada não mexe no termômetro", () => {
