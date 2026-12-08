@@ -124,6 +124,37 @@ caso("Político paga 30% a menos ao construir obra privada", () => {
   assert.strictEqual(E.construirObra(g, "ferrovia"), Math.round(900 * 0.7));
 });
 
+caso("bot com objetivo de obras, com uma pública e uma privada à mão, nunca gasta a ação na privada", () => {
+  const B = globalThis.ZB_BOTS;
+  let obrasEscolhidas = 0;
+  for (let seed = 1; seed <= 300; seed++) {
+    const g = mesa(3, seed);
+    g.jogadores[0].objetivo = "obras";
+    g.jogadores[0].dinheiro = 5000;
+    dar(g, "MT", 0); dar(g, "BA", 0); // MT: ferrovia (privada), BA: porto (pública)
+    const a = B.escolherAcao(g, 0);
+    if (a.acao === "obra" || a.acao === "licitacao") {
+      obrasEscolhidas++;
+      assert.strictEqual(a.obra, "porto", "seed " + seed + " escolheu " + a.obra);
+    }
+  }
+  assert.ok(obrasEscolhidas > 50, "o bot quase nunca escolheu obra: " + obrasEscolhidas);
+});
+
+caso("lance de bot com objetivo de obras: obra privada nunca passa de 90% do preço; pública pode passar", () => {
+  const B = globalThis.ZB_BOTS;
+  let maxPrivada = 0, maxPublica = 0;
+  for (let seed = 1; seed <= 500; seed++) {
+    const g = mesa(3, seed);
+    g.jogadores[0].objetivo = "obras";
+    g.jogadores[0].dinheiro = 5000;
+    maxPrivada = Math.max(maxPrivada, B.lance(g, 0, E.obra("ferrovia")));
+    maxPublica = Math.max(maxPublica, B.lance(g, 0, E.obra("ponte")));
+  }
+  assert.ok(maxPrivada > 0 && maxPrivada <= 900 * 0.9, "privada: " + maxPrivada);
+  assert.ok(maxPublica > 800 * 0.9, "pública: " + maxPublica);
+});
+
 let falhas = 0;
 for (const [nome, fn] of casos) {
   try { fn(); console.log("ok   ", nome); }
