@@ -48,6 +48,8 @@
       descarteNoticias: [], fakesDesmentidas: [],
       baralhoImpactos: shuffle(config.impactos, rand), descarteImpactos: [],
       dividas: [], // dividas[k] = { idx, valor, motivo }: o que faltou numa cobrança obrigatória, até a Recuperação Judicial resolver
+      extrato: [], // extrato[k] = { rodada, idx, valor (+ entrou, − saiu), motivo }: todo dinheiro que entrou ou saiu de um jogador
+      inicioVez: {}, // inicioVez[idx] = posição no extrato em que começou a última vez do jogador (a renda já entra nela)
       log: [],
       stats: { fakesAcreditadas: 0, fakesDesmentidas: 0, fatosAcreditados: 0, fatosDuvidados: 0, blindagens: 0, historico: [],
         recuperacoes: 0, estadosPerdidos: 0, eliminacoes: 0,
@@ -105,6 +107,7 @@
     var j = jogador(g, i);
     var pago = Math.min(j.dinheiro, valor);
     j.dinheiro -= pago;
+    lancar(g, i, -pago, motivo);
     if (valor > pago) {
       var falta = valor - pago;
       var aberta = g.dividas.filter(function (d) { return d.idx === i; })[0];
@@ -115,16 +118,54 @@
     }
     return pago;
   }
-  function receber(g, i, valor) { jogador(g, i).dinheiro += valor; }
+  function receber(g, i, valor, motivo) {
+    jogador(g, i).dinheiro += valor;
+    lancar(g, i, valor, motivo);
+  }
+  /* Anota no extrato todo dinheiro que entra (+) ou sai (−) de um jogador. */
+  function lancar(g, i, valor, motivo) {
+    if (valor) g.extrato.push({ rodada: g.rodada, idx: i, valor: valor, motivo: motivo || "outros" });
+  }
+
+  /* Renda do início do turno, item por item: a fixa, a do Empresário e uma por contrato de obra.
+     O contrato rende para quem o tem, mesmo que o estado da obra já seja de outro jogador (dono). */
+  function rendaDetalhada(g, i) {
+    var itens = [{ tipo: "fixa", valor: R.renda }];
+    if (jogador(g, i).papel === "empresario") itens.push({ tipo: "papel", valor: R.rendaEmpresario });
+    Object.keys(g.obras).sort().forEach(function (uf) {
+      if (g.obras[uf].contratado === i) itens.push({ tipo: "obra", valor: R.rendaPorObra, uf: uf, obra: g.obras[uf].id, dono: g.dono[uf] });
+    });
+    var total = itens.reduce(function (t, it) { return t + it.valor; }, 0);
+    return { idx: i, total: total, itens: itens };
+  }
+  /* "R$ 200 fixos, R$ 150 do Empresário e R$ 200 de 2 obras (PE, RJ)" */
+  function descreverRenda(det) {
+    var partes = [brl(R.renda) + " fixos"];
+    var papelExtra = det.itens.filter(function (it) { return it.tipo === "papel"; })[0];
+    if (papelExtra) partes.push(brl(papelExtra.valor) + " do Empresário");
+    var obras = det.itens.filter(function (it) { return it.tipo === "obra"; });
+    if (obras.length === 1) partes.push(brl(obras[0].valor) + " da obra em " + obras[0].uf);
+    else if (obras.length) partes.push(brl(R.rendaPorObra * obras.length) + " de " + obras.length + " obras (" + obras.map(function (it) { return it.uf; }).join(", ") + ")");
+    return partes.length === 1 ? partes[0] : partes.slice(0, -1).join(", ") + " e " + partes[partes.length - 1];
+  }
 
   function iniciarTurno(g) {
     if (g.fim) return;
     var j = jogador(g, g.vez);
-    var renda = R.renda + R.rendaPorObra * contratosDe(g, g.vez);
-    if (j.papel === "empresario") renda += R.rendaEmpresario;
-    receber(g, g.vez, renda);
-    g.rendaDoTurno = renda;
-    registrar(g, j.nome + " recebeu " + brl(renda) + " de renda.");
+    var det = rendaDetalhada(g, g.vez);
+    g.inicioVez[g.vez] = g.extrato.length;
+    receber(g, g.vez, det.total, "renda");
+    g.rendaDoTurno = det.total;
+    g.rendaDetalhe = det;
+    registrar(g, j.nome + " recebeu " + brl(det.total) + " de renda: " + descreverRenda(det) + ".");
+  }
+
+  /* Lucro ou prejuízo do jogador na rodada dele: tudo o que entrou e saiu desde o começo da última vez dele
+     (renda incluída). Antes da primeira vez, conta desde o começo da partida. */
+  function balancoDaRodada(g, i) {
+    var desde = g.inicioVez[i] || 0;
+    var itens = g.extrato.slice(desde).filter(function (m) { return m.idx === i; });
+    return { idx: i, total: itens.reduce(function (t, m) { return t + m.valor; }, 0), itens: itens };
   }
 
   /* Estados que o jogador pode atacar: vizinhos dos seus (ou qualquer um, se não tiver nenhum).
@@ -188,7 +229,7 @@
   function espiar(g, i) {
     var j = jogador(g, i);
     if (j.papel !== "jornalista" || j.dinheiro < R.custoEspiar) return false;
-    pagar(g, i, R.custoEspiar);
+    pagar(g, i, R.custoEspiar, "espiar a fonte");
     registrar(g, j.nome + " pagou " + brl(R.custoEspiar) + " para espiar a fonte.");
     return true;
   }
@@ -255,7 +296,7 @@
         var ch = jogador(g, i);
         if (!votos[i] && ch.papel === "checadora" && impulsionou && ch.rodadaBonusChecadora !== g.rodada) {
           ch.rodadaBonusChecadora = g.rodada;
-          receber(g, i, R.bonusChecadora);
+          receber(g, i, R.bonusChecadora, "bônus da Checadora");
           res.bonus.push({ idx: i, valor: R.bonusChecadora });
           registrar(g, jogador(g, i).nome + " (Checadora) ganhou " + brl(R.bonusChecadora) + " por duvidar certo.");
         }
@@ -339,7 +380,7 @@
         var d = donoDe(e.uf);
         if (d === null) efeitos.push(e.uf + " é neutro: ninguém é afetado.");
         else if (e.tipo === "pagar_uf") efeitos.push(jogador(g, d).nome + " pagou " + brl(pagar(g, d, e.valor, "impacto")) + ".");
-        else { receber(g, d, e.valor); efeitos.push(jogador(g, d).nome + " recebeu " + brl(e.valor) + "."); }
+        else { receber(g, d, e.valor, "impacto"); efeitos.push(jogador(g, d).nome + " recebeu " + brl(e.valor) + "."); }
         break;
       case "pagar_regiao":
       case "receber_regiao":
@@ -347,7 +388,7 @@
           var qtd = estadosDe(g, j.idx).filter(function (uf) { return D.ESTADOS[uf].regiao === e.regiao; }).length;
           if (!qtd) return;
           if (e.tipo === "pagar_regiao") efeitos.push(j.nome + " pagou " + brl(pagar(g, j.idx, qtd * e.valor, "impacto")) + ".");
-          else { receber(g, j.idx, qtd * e.valor); efeitos.push(j.nome + " recebeu " + brl(qtd * e.valor) + "."); }
+          else { receber(g, j.idx, qtd * e.valor, "impacto"); efeitos.push(j.nome + " recebeu " + brl(qtd * e.valor) + "."); }
         });
         if (!efeitos.length) efeitos.push("Ninguém domina o " + e.regiao + ".");
         break;
@@ -356,7 +397,7 @@
         efeitos.push("Termômetro de polarização " + (e.delta > 0 ? "subiu" : "baixou") + " para " + g.termometro + ".");
         break;
       case "todos_recebem":
-        ativos(g).forEach(function (idx) { receber(g, idx, e.valor); });
+        ativos(g).forEach(function (idx) { receber(g, idx, e.valor, "impacto"); });
         efeitos.push("Todo mundo recebeu " + brl(e.valor) + ".");
         break;
       case "todos_pagam":
@@ -386,7 +427,7 @@
     if (g.dono[o.uf] !== i || g.obras[o.uf]) throw new Error("Obra indisponível.");
     var preco = precoObra(g, i, o);
     if (j.dinheiro < preco) throw new Error("Dinheiro insuficiente.");
-    pagar(g, i, preco);
+    pagar(g, i, preco, "obra");
     g.obras[o.uf] = { id: o.id, contratado: i };
     registrar(g, j.nome + " construiu " + o.icone + " " + o.nome + " em " + o.uf + " por " + brl(preco) + ".");
     return preco;
@@ -412,7 +453,7 @@
       registrar(g, "A licitação de " + o.nome + " foi deserta: ninguém deu lance válido.");
       return null;
     }
-    pagar(g, melhor.idx, melhor.custo);
+    pagar(g, melhor.idx, melhor.custo, "licitação");
     g.obras[o.uf] = { id: o.id, contratado: melhor.idx };
     registrar(g, "Licitação de " + o.icone + " " + o.nome + " (" + o.uf + "): " + jogador(g, melhor.idx).nome +
       " venceu com lance de " + brl(melhor.valor) + (melhor.custo !== melhor.valor ? " (pagou " + brl(melhor.custo) + ")" : "") + ".");
@@ -491,9 +532,9 @@
     var valor = melhor ? melhor.valor : lanceMinimo(o);
     var aberta = dividaDe(g, d.idx);
     var quitado = Math.min(valor, aberta.valor), sobra = valor - quitado;
-    if (melhor) { pagar(g, melhor.idx, melhor.custo); g.obras[uf].contratado = melhor.idx; }
+    if (melhor) { pagar(g, melhor.idx, melhor.custo, "leilão"); g.obras[uf].contratado = melhor.idx; }
     else g.obras[uf].contratado = null;
-    receber(g, d.idx, sobra);
+    receber(g, d.idx, sobra, "sobra do leilão");
     aberta.valor -= quitado;
     g.stats.dividas.leilao += quitado;
     if (aberta.valor <= 0) removerDivida(g, d.idx);
@@ -617,4 +658,6 @@
     encerrarTurno: encerrarTurno, estadosDe: estadosDe, contratosDe: contratosDe, contratosPublicosDe: contratosPublicosDe, tipoObraEm: tipoObraEm,
     papel: papel, objetivo: objetivo, obra: obra, brl: brl
   };
+  // Renda e extrato (#48). Ficam fora do bloco acima para não brigar com outras mudanças nele.
+  Object.assign(root.ZB_ENGINE, { rendaDetalhada: rendaDetalhada, descreverRenda: descreverRenda, balancoDaRodada: balancoDaRodada });
 })(typeof window !== "undefined" ? window : globalThis);
