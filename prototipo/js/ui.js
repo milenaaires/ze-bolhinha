@@ -41,8 +41,8 @@
     return new Promise(function (resolver) {
       var raiz = $("modalRaiz");
       var fundo = document.createElement("div");
-      fundo.className = "modal-fundo";
-      fundo.innerHTML = '<div class="modal" role="dialog" aria-modal="true">' +
+      fundo.className = "modal-fundo" + (opts.classe ? " " + opts.classe : "");
+      fundo.innerHTML = '<div class="modal' + (opts.classe ? " " + opts.classe : "") + '" role="dialog" aria-modal="true">' +
         (opts.titulo ? "<h2>" + semEmoji(opts.titulo) + "</h2>" : "") + '<div class="conteudo">' + semEmoji(opts.html || "") + "</div>" +
         '<div class="botoes"></div></div>';
       var caixaBotoes = fundo.querySelector(".botoes");
@@ -949,9 +949,27 @@
     $("fala").textContent = s.fakesAcreditadas
       ? "Viu como é fácil? " + s.fakesAcreditadas + " fake(s) colaram só porque eram convincentes."
       : "Ninguém caiu em fake. Vocês são bons mesmo… ou tiveram sorte?";
+    var linhasHist = s.historico.map(function (h) {
+      return "<tr><td>" + esc(h.carta.manchete) + "</td><td><b style='color:" + (h.carta.tipo === "FAKE" ? "var(--fake)" : "var(--fato)") + "'>" +
+        h.carta.tipo + "</b></td><td>" + (h.impulsionou ? "acreditou" : "duvidou") + "</td><td>" +
+        (h.carta.fonte_url ? '<a href="' + esc(h.carta.fonte_url) + '" target="_blank" rel="noopener">' + esc(h.carta.fonte_nome) + "</a>" : esc(h.carta.fonte_nome || "")) +
+        "</td></tr>";
+    }).join("");
+    /* #67: a tabela de notícias vem primeiro, numa aba própria. Só o painel da aba rola;
+       título, abas e botões ficam fixos, e o modal final não usa o efeito de vidro. */
     return modal({
       titulo: titulo,
-      html: "<h3 style='font-family:var(--display);font-weight:400;margin:6px 0'>📊 Placar da manipulação</h3>" +
+      classe: "modal-final",
+      html: '<p class="dica" style="margin:0 0 8px">O algoritmo do jogo só olhava a votação: quem convencia mais, conquistava, fosse verdade ou não. É assim que bolhas e fake news se alimentam.</p>' +
+        '<div class="abas" role="tablist">' +
+        '<button class="aba ativa" role="tab" aria-selected="true" data-aba="hist">🗞️ Tudo o que circulou (' + s.historico.length + ")</button>" +
+        '<button class="aba" role="tab" aria-selected="false" data-aba="placar">📊 Placar da manipulação</button></div>' +
+        '<div class="aba-painel" data-painel="hist" role="tabpanel">' +
+        (s.historico.length
+          ? '<table class="hist"><thead><tr><th>Notícia</th><th>Era</th><th>Mesa</th><th>Fonte</th></tr></thead><tbody>' + linhasHist + "</tbody></table>"
+          : '<p class="dica">Nenhuma notícia foi apresentada nesta partida.</p>') +
+        "</div>" +
+        '<div class="aba-painel" data-painel="placar" role="tabpanel" hidden>' +
         '<div class="placar">' +
         "<div><b>" + s.fakesAcreditadas + "</b>fakes acreditadas" + (totalFakes ? " de " + totalFakes : "") + "</div>" +
         "<div><b>" + s.fakesDesmentidas + "</b>fakes desmentidas</div>" +
@@ -963,17 +981,21 @@
         "<div><b>" + s.recuperacoes + "</b>Recuperações Judiciais</div>" +
         "<div><b>" + s.estadosPerdidos + "</b>estados entregues à dívida</div>" +
         "<div><b>" + s.eliminacoes + "</b>jogadores eliminados</div>" +
-        "<div><b>" + g.termometro + "/" + R.termometroMax + "</b>polarização final</div></div>" +
-        '<p class="dica">O algoritmo do jogo só olhava a votação: quem convencia mais, conquistava, fosse verdade ou não. É assim que bolhas e fake news se alimentam.</p>' +
-        "<h3 style='font-family:var(--display);font-weight:400;margin:10px 0 4px'>🗞️ Tudo o que circulou</h3>" +
-        '<table class="hist"><thead><tr><th>Notícia</th><th>Era</th><th>Mesa</th><th>Fonte</th></tr></thead><tbody>' +
-        s.historico.map(function (h) {
-          return "<tr><td>" + esc(h.carta.manchete) + "</td><td><b style='color:" + (h.carta.tipo === "FAKE" ? "var(--fake)" : "var(--fato)") + "'>" +
-            h.carta.tipo + "</b></td><td>" + (h.impulsionou ? "acreditou" : "duvidou") + "</td><td>" +
-            (h.carta.fonte_url ? '<a href="' + esc(h.carta.fonte_url) + '" target="_blank" rel="noopener">' + esc(h.carta.fonte_nome) + "</a>" : esc(h.carta.fonte_nome || "")) +
-            "</td></tr>";
-        }).join("") + "</tbody></table>",
-      botoes: [{ txt: "Ver o mapa", valor: "mapa" }, { txt: "🔄 Nova partida", cls: "verde grande", valor: "nova" }]
+        "<div><b>" + g.termometro + "/" + R.termometroMax + "</b>polarização final</div></div></div>",
+      botoes: [{ txt: "Ver o mapa", valor: "mapa" }, { txt: "🔄 Nova partida", cls: "verde grande", valor: "nova" }],
+      montar: function (el) {
+        var abas = el.querySelectorAll("[data-aba]");
+        Array.prototype.forEach.call(abas, function (b) {
+          b.onclick = function () {
+            Array.prototype.forEach.call(abas, function (x) {
+              var ativa = x === b;
+              x.classList.toggle("ativa", ativa);
+              x.setAttribute("aria-selected", ativa ? "true" : "false");
+              el.querySelector('[data-painel="' + x.getAttribute("data-aba") + '"]').hidden = !ativa;
+            });
+          };
+        });
+      }
     }).then(function (v) { if (v === "nova") location.reload(); });
   }
 

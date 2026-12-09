@@ -827,3 +827,19 @@ body {
 .pago.patrocinio { color: #315f4d; background: rgba(49, 95, 77, .12); border-color: rgba(49, 95, 77, .3); }
 .pago.resposta { color: #405f78; background: rgba(64, 95, 120, .12); border-color: rgba(64, 95, 120, .3); }
 .oferta-paga { margin: 14px 0 0; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .5); font-size: 13.5px; }
+
+/* Fim de jogo (#67): só o painel da aba rola; sem vidro, para o Safari desenhar a tabela ao rolar */
+.modal-fundo.modal-final { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(19, 44, 36, .6); }
+.modal.modal-final, .vidro-liquido .modal.modal-final[data-refracao] {
+  -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--papel);
+  width: min(760px, 100%); max-height: 92vh; overflow: hidden; display: flex; flex-direction: column;
+}
+.modal-final .conteudo { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.modal-final .botoes { flex: none; }
+.abas { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid #d8ccb4; margin-bottom: 8px; }
+.aba { font: inherit; font-size: 14px; font-weight: 700; border: 1px solid transparent; border-bottom: none; background: transparent; color: var(--tinta-suave); padding: 8px 12px; border-radius: 10px 10px 0 0; cursor: pointer; margin-bottom: -1px; }
+.aba.ativa { background: var(--papel); color: inherit; border-color: #d8ccb4; }
+.aba-painel { flex: 1 1 auto; min-height: 120px; overflow: auto; -webkit-overflow-scrolling: touch; }
+.aba-painel[hidden] { display: none; }
+.modal-final table.hist thead th { position: sticky; top: 0; background: var(--papel); z-index: 1; }
+@media (max-width: 480px) { .abas { flex-wrap: nowrap; gap: 2px; } .aba { font-size: 12px; padding: 7px 8px; } }
