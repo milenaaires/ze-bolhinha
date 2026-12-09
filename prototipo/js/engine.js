@@ -78,7 +78,7 @@
     g.posse[uf].push(entrada);
     g.dono[uf] = novoDono;
   }
-  function linhaDoTempo(g, uf) { return (g.posse && g.posse[uf]) || []; }
+  function linhaDoTempo(g, uf) { return g.posse[uf] || []; }
 
   function registrar(g, txt) { g.log.push({ rodada: g.rodada, texto: txt }); }
   function jogador(g, i) { return g.jogadores[i]; }
