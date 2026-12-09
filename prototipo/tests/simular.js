@@ -76,6 +76,15 @@ for (let s = 0; s < N; s++) {
     turnos++;
   }
   fins[g.fim.tipo]++;
+  // histórico dos estados (#69): a linha do tempo bate com o dono atual e forma uma cadeia sem saltos
+  for (const uf in g.dono) {
+    const l = E.linhaDoTempo(g, uf);
+    if (!l.length) { if (g.dono[uf] !== null) throw new Error("estado com dono e sem histórico: " + uf + ", seed " + (s + 1)); continue; }
+    if (l[l.length - 1].para !== g.dono[uf]) throw new Error("histórico não leva ao dono atual: " + uf + ", seed " + (s + 1));
+    l.forEach((e, k) => {
+      if (e.de !== (k === 0 ? null : l[k - 1].para)) throw new Error("histórico com salto: " + uf + ", seed " + (s + 1));
+    });
+  }
   const c = g.stats.dividas, soma = c.leilao + c.estados + c.eliminada + c.fimDeJogo;
   if (c.registrada !== soma) throw new Error("dívida terminou de outro jeito: registrada " + c.registrada + ", resolvida " + soma + ", seed " + (s + 1));
   Object.keys(dividas).forEach(k => { dividas[k] += c[k]; });
