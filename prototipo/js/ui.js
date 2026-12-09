@@ -252,10 +252,46 @@
       return '<span><i style="background:' + j.cor + '"></i>' + esc(j.nome) + " (" + E.estadosDe(g, j.idx).length + ")</span>";
     }).join("") + '<span><i style="background:#d7d5cb"></i>Neutro</span><span><b class="lg-ic">O</b> obra pública</span>' +
       '<span><b class="lg-ic">P</b> obra privada</span><span><b class="lg-ic">B</b> blindado</span>' +
-      (objetivoNoMapa.length ? '<span><i style="background:transparent;outline:2px dashed var(--amarelo-escuro);outline-offset:-2px"></i>seu objetivo</span>' : "");
+      (objetivoNoMapa.length ? '<span><i style="background:transparent;outline:2px dashed var(--amarelo-escuro);outline-offset:-2px"></i>seu objetivo</span>' : "") +
+      (escolhaAlvo ? "" : '<span class="lg-dica">Clique num estado para ver o histórico</span>');
+  }
+  /* ---------- Cartão do estado (#69): dono atual e linha do tempo de posse ---------- */
+  var MOTIVOS_POSSE = {
+    inicial: "Distribuição inicial", noticia: "Conquista por notícia", unanimidade: "Conquista pela unanimidade",
+    devolucao: "Devolução por contestação", impacto: "Neutralizado por impacto",
+    recuperacao: "Entregue na Recuperação Judicial", eliminacao: "Eliminação do dono"
+  };
+  var cartaoAberto = null; // { uf, el }: o modal do cartão enquanto estiver na tela
+  function nomeDono(i) { return i === null ? "Neutro" : nomeCor(g.jogadores[i]); }
+  function htmlCartao(uf) {
+    var d = g.dono[uf], linha = E.linhaDoTempo(g, uf);
+    var topo = '<p class="cartao-dono">Dono agora: ' + nomeDono(d) + (g.blindados[uf] ? ' <span class="cartao-blind">blindado</span>' : "") + "</p>";
+    if (!linha.length) return topo + '<p class="dica">' + esc(uf) + " é neutro e nunca teve dono.</p>";
+    return topo + '<ol class="posse">' + linha.map(function (e) {
+      return "<li><small>R" + e.rodada + "</small> " + nomeDono(e.de) + " → " + nomeDono(e.para) + " · " + MOTIVOS_POSSE[e.motivo] +
+        (e.manchete ? '<div class="manchete">“' + esc(e.manchete) + "”</div>" : "") + "</li>";
+    }).join("") + "</ol>";
+  }
+  function montarCartao(primeiraVez) {
+    if (!cartaoAberto) return;
+    var conteudo = cartaoAberto.el.querySelector(".conteudo");
+    var anterior = conteudo.querySelector(".posse");
+    var rolagem = anterior ? anterior.scrollTop : 0;
+    conteudo.innerHTML = semEmoji(htmlCartao(cartaoAberto.uf));
+    var lista = conteudo.querySelector(".posse");
+    // ao abrir, a entrada mais recente aparece sem rolar; ao remontar, a rolagem fica onde estava
+    if (lista) lista.scrollTop = primeiraVez ? lista.scrollHeight : rolagem;
+  }
+  function abrirCartao(uf) {
+    modal({
+      titulo: "Histórico de " + D.ESTADOS[uf].nome, html: "",
+      botoes: [{ txt: "Fechar", cls: "verde", valor: true }],
+      montar: function (el) { cartaoAberto = { uf: uf, el: el }; montarCartao(true); }
+    }).then(function () { cartaoAberto = null; });
   }
   function cliqueUF(uf) {
-    if (!escolhaAlvo || escolhaAlvo.alvos.indexOf(uf) < 0) return;
+    if (!escolhaAlvo) { if (!$("modalRaiz").firstChild) abrirCartao(uf); return; }
+    if (escolhaAlvo.alvos.indexOf(uf) < 0) return;
     var r = escolhaAlvo.resolver;
     escolhaAlvo = null;
     renderBolha();
@@ -284,6 +320,7 @@
       return "<li><small>R" + l.rodada + "</small> " + esc(semEmoji(l.texto)) + "</li>";
     }).join("");
     atualizarMapa();
+    montarCartao();
   }
 
   function painel(html) { $("painelAcoes").innerHTML = semEmoji(html); }
