@@ -41,6 +41,7 @@
         };
       }),
       dono: {}, obras: {}, // obras[uf] = { id, contratado }
+      posse: {}, // posse[uf] = linha do tempo do estado: { rodada, de, para, motivo, manchete? } (índice do jogador ou null = neutro). Só mudarDono escreve aqui (#69)
       blindados: {}, // blindados[uf] = carta de blindagem usada ali (permanente)
       blindagensCompradas: [], // blindagens tiradas na última compra de notícia (a UI mostra)
       termometro: 0, rodada: 1, vez: 0,
@@ -56,16 +57,28 @@
         dividas: { registrada: 0, leilao: 0, estados: 0, eliminada: 0, fimDeJogo: 0 } },
       fim: null // { tipo: "objetivo"|"termometro"|"rodadas"|"ultimo", vencedor }
     };
-    Object.keys(D.ESTADOS).forEach(function (uf) { g.dono[uf] = null; });
+    Object.keys(D.ESTADOS).forEach(function (uf) { g.dono[uf] = null; g.posse[uf] = []; });
     var ufs = shuffle(Object.keys(D.ESTADOS), rand);
     var k = 0;
     for (var r = 0; r < R.estadosIniciais; r++) {
-      for (var p = 0; p < n; p++) g.dono[ufs[k++]] = p;
+      for (var p = 0; p < n; p++) mudarDono(g, ufs[k++], p, "inicial");
     }
     registrar(g, "A partida começou. " + n + " jogadores, " + (27 - n * R.estadosIniciais) + " estados neutros.");
     iniciarTurno(g);
     return g;
   }
+
+  /* Único ponto que troca o dono de um estado: grava a entrada na linha do tempo (g.posse). Não faz nada se o dono não muda.
+     motivo: inicial | noticia | unanimidade | devolucao | impacto | recuperacao | eliminacao. carta: só nas conquistas por notícia. */
+  function mudarDono(g, uf, novoDono, motivo, carta) {
+    var de = g.dono[uf];
+    if (de === novoDono) return;
+    var entrada = { rodada: g.rodada, de: de, para: novoDono, motivo: motivo };
+    if (carta) entrada.manchete = carta.manchete;
+    g.posse[uf].push(entrada);
+    g.dono[uf] = novoDono;
+  }
+  function linhaDoTempo(g, uf) { return g.posse[uf] || []; }
 
   function registrar(g, txt) { g.log.push({ rodada: g.rodada, texto: txt }); }
   function jogador(g, i) { return g.jogadores[i]; }
@@ -265,13 +278,13 @@
 
     var donoAnterior = g.dono[alvo];
     if (impulsionou) {
-      g.dono[alvo] = ap;
+      mudarDono(g, alvo, ap, "noticia", carta);
       res.conquistas.push(alvo);
       if (unanime) {
         var neutros = D.VIZINHOS[alvo].filter(function (v) { return g.dono[v] === null; });
         if (neutros.length) {
           var extra = neutros[Math.floor(g.rand() * neutros.length)];
-          g.dono[extra] = ap;
+          mudarDono(g, extra, ap, "unanimidade", carta);
           res.conquistas.push(extra);
         }
       }
@@ -351,7 +364,7 @@
     if (res.conquistas.length) {
       res.conquistas.forEach(function (uf, k) {
         if (g.dono[uf] !== res.apresentador) return;
-        g.dono[uf] = k === 0 ? res.donoAnterior : null;
+        mudarDono(g, uf, k === 0 ? res.donoAnterior : null, "devolucao");
         out.devolvidos.push(uf);
       });
       if (res.carta.tipo !== "FAKE") jAp.conquistasFato = Math.max(0, jAp.conquistasFato - out.devolvidos.length);
@@ -413,7 +426,7 @@
         var d2 = donoDe(e.uf);
         if (d2 === null) efeitos.push(e.uf + " já era neutro.");
         else if (g.blindados[e.uf]) efeitos.push(e.uf + " está blindado: a população não abre mão e " + jogador(g, d2).nome + " continua no controle.");
-        else { g.dono[e.uf] = null; efeitos.push(jogador(g, d2).nome + " perdeu " + e.uf + ", que virou neutro."); }
+        else { mudarDono(g, e.uf, null, "impacto"); efeitos.push(jogador(g, d2).nome + " perdeu " + e.uf + ", que virou neutro."); }
         break;
     }
     g.descarteImpactos.push(carta);
@@ -505,7 +518,7 @@
   function eliminar(g, idx) {
     var j = jogador(g, idx);
     j.eliminado = true;
-    estadosDe(g, idx).forEach(function (uf) { g.dono[uf] = null; delete g.blindados[uf]; });
+    estadosDe(g, idx).forEach(function (uf) { mudarDono(g, uf, null, "eliminacao"); delete g.blindados[uf]; });
     j.blindagens.forEach(function (c) { g.descarteNoticias.push(c); });
     j.blindagens = [];
     g.stats.dividas.eliminada += removerDivida(g, idx);
@@ -567,7 +580,7 @@
     var devedor = jogador(g, d.idx), aberta = dividaDe(g, d.idx);
     ufs.forEach(function (uf) {
       var abate = Math.min(aberta.valor, R.valorPorEstadoRecuperacao);
-      g.dono[uf] = null;
+      mudarDono(g, uf, null, "recuperacao");
       aberta.valor -= abate;
       g.stats.dividas.estados += abate;
       g.stats.estadosPerdidos++;
@@ -737,7 +750,7 @@
     licitar: licitar, cumpriuObjetivo: cumpriuObjetivo, progressoObjetivo: progressoObjetivo,
     proximaDivida: proximaDivida, leiloarObra: leiloarObra, entregarEstados: entregarEstados, eliminarDevedor: eliminarDevedor, ativos: ativos,
     encerrarTurno: encerrarTurno, estadosDe: estadosDe, contratosDe: contratosDe, contratosPublicosDe: contratosPublicosDe, tipoObraEm: tipoObraEm,
-    papel: papel, objetivo: objetivo, obra: obra, brl: brl
+    papel: papel, objetivo: objetivo, obra: obra, brl: brl, mudarDono: mudarDono, linhaDoTempo: linhaDoTempo
   };
   // Renda e extrato (#48), progresso do objetivo (#54) e novos gastos (#52). Ficam fora do bloco acima para não brigar com outras mudanças nele.
   Object.assign(root.ZB_ENGINE, { rendaDetalhada: rendaDetalhada, descreverRenda: descreverRenda, balancoDaRodada: balancoDaRodada,

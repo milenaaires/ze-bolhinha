@@ -95,13 +95,14 @@ button { font: inherit; }
 /* Mapa */
 .mapa-wrap { position: relative; }
 .mapa-wrap svg.mapa { width: 100%; height: auto; max-height: 78vh; display: block; }
-.mapa path.uf { stroke: #fff; stroke-width: 1.4; transition: fill .3s, opacity .2s; cursor: default; }
+.mapa path.uf { stroke: #fff; stroke-width: 1.4; transition: fill .3s, opacity .2s; cursor: pointer; }
 .mapa path.uf.neutro { fill: url(#padraoNeutro); }
 .mapa .alvo path.uf, .mapa path.uf.alvo { cursor: pointer; stroke: var(--borda); stroke-width: 2.6; animation: pulsa 1s ease-in-out infinite alternate; }
 .mapa.escolhendo path.uf:not(.alvo) { opacity: .45; }
 .mapa path.uf.destaque { stroke: var(--fake); stroke-width: 4; }
 @keyframes pulsa { from { filter: brightness(1); } to { filter: brightness(1.25); } }
-.mapa .selo { cursor: default; }
+.mapa .selo { cursor: pointer; }
+.mapa.escolhendo path.uf:not(.alvo), .mapa.escolhendo .selo:not(.alvo) { cursor: default; }
 .mapa .selo circle { stroke: var(--borda); stroke-width: 1.5; }
 .mapa .selo text { font: 800 9px var(--texto); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .mapa .selo.alvo { cursor: pointer; }
@@ -599,6 +600,15 @@ body {
 .palco svg.mapa { filter: drop-shadow(0 10px 22px rgba(19, 44, 36, .14)); }
 .mapa-legenda { border-top: 0; padding-top: 4px; }
 .mapa-legenda .lg-ic { font-weight: 700; color: var(--tinta); }
+.mapa-legenda .lg-dica { font-style: italic; }
+
+/* cartão do estado (#69) */
+.cartao-dono { margin: 0 0 10px; font-size: 16px; }
+.cartao-blind { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--tinta-suave); border: 1px solid currentColor; border-radius: 6px; padding: 1px 8px; }
+.posse { list-style: none; margin: 0; padding: 0; max-height: 45vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.posse li { padding: 8px 4px; border-bottom: 1px solid #d8ccb4; font-size: 14px; }
+.posse li:last-child { border-bottom: 0; }
+.posse .manchete { margin-top: 3px; font-style: italic; color: var(--tinta-suave); }
 .mapa.com-objetivo path.uf:not(.objetivo):not(.alvo) { opacity: .62; }
 .mapa path.uf.objetivo { stroke: var(--amarelo-escuro); stroke-width: 2.6; stroke-dasharray: 5 3; }
 .mapa .selo.objetivo circle { stroke: var(--amarelo-escuro); stroke-width: 3; }
