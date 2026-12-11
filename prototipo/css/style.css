@@ -432,6 +432,10 @@ a { color: var(--verde); }
 .carta.objetivo .cab { background: #343b37; }
 .carta.obra .cab { background: #8a6540; }
 .carta.obra.privada .cab { background: #4d7975; }
+.carta.obra .obra-selo { font-size: 10px; font-weight: 800; letter-spacing: .12em; color: var(--tinta-suave); }
+.carta.obra .obra-descricao { max-width: 34em; font-size: 13px; line-height: 1.35; color: #49524c; }
+.carta.obra .obra-efeito { font-size: 12px; line-height: 1.4; padding: 8px 10px; border-radius: 6px; background: #f2f0e9; }
+.carta.obra .obra-licitacao { font-size: 11px; color: var(--tinta-suave); }
 .carta.blindagem .cab { background: #655775; }
 .carta.blindagem .corpo { background: #f1eee7; }
 .carta.blindagem .efeito { background: #efe2bd; border: 1px solid #cbb77e; border-radius: 4px; }
