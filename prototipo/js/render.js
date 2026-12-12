@@ -105,18 +105,17 @@
 
   function obra(o) {
     var privada = o.tipo === "privada";
-    var efeito = privada
-      ? "Rende R$ 100 por turno a quem tem o contrato · não conta para o objetivo de obras públicas e não defende o estado."
-      : "Rende R$ 100 por turno a quem tem o contrato · +1 voto DUVIDO na defesa do estado.";
     return '<div class="carta obra' + (privada ? " privada" : "") + '">' +
       '<div class="cab"><span>' + (privada ? "INVESTIMENTO PRIVADO" : "OBRA PÚBLICA") + '</span><span>' + o.uf + '</span></div>' +
       '<div class="corpo" style="text-align:center;align-items:center">' +
       '<div class="obra-selo">CONTRATO</div>' +
       '<div style="font-weight:900;font-size:17px;line-height:1.2">' + esc(o.nome) + '</div>' +
+      '<div class="obra-descricao">' + esc(o.descricao || "Descrição não disponível.") + '</div>' +
       '<div style="font-size:13px">' + esc(D.ESTADOS[o.uf].nome) + '</div>' +
       '<div style="font-family:var(--display);font-size:20px">' + brl(o.preco) + '</div>' +
-      '<div style="font-size:12px">' + efeito + '<br>' +
-      'Licitação: lance mínimo ' + brl(Math.round(o.preco * D.REGRAS.lanceMinimoLicitacao / 100) * 100) + '</div>' +
+      '<div class="obra-efeito"><b>Rende:</b> R$ 100 por turno ao dono do contrato.<br>' +
+      '<b>Defesa:</b> ' + (privada ? "não defende o estado; não conta como obra pública." : "+1 voto DUVIDO; conta para o objetivo de obras públicas.") + '</div>' +
+      '<div class="obra-licitacao">Lance mínimo: ' + brl(Math.round(o.preco * D.REGRAS.lanceMinimoLicitacao)) + '</div>' +
       '</div></div>';
   }
 

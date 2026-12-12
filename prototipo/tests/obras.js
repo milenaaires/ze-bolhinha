@@ -110,7 +110,7 @@ caso("AE3: licitação de obra privada vencida por outro jogador dá o contrato 
   dar(g, "RJ", 1, "ponte"); dar(g, "PE", 1, "transposicao"); dar(g, "AM", 1, "estadio");
   dar(g, "MT", 0); // o jogador 0 domina MT, sem obra ainda
   const venc = E.licitar(g, "ferrovia", { 1: 600 });
-  assert.strictEqual(venc.idx, 1);
+  assert.strictEqual(venc.vencedor, 1);
   assert.strictEqual(g.obras.MT.contratado, 1);
   assert.strictEqual(E.cumpriuObjetivo(g, 1), false);
   assert.strictEqual(E.progressoObjetivo(g, 1), "3/4");

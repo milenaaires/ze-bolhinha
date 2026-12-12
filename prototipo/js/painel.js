@@ -125,4 +125,56 @@
   }
 
   root.ZB_PAINEL = { mesa: mesa, bolha: bolha, estadosDoObjetivo: estadosDoObjetivo };
+
+  /* ---------- Conta da licitação e do leilão (#70) ----------
+     c: o que E.licitar ou E.leiloarObra devolveu. Mostra o mínimo, o lance de cada um e por que vale ou não,
+     quem venceu e a conta de quanto ele paga e, no leilão, quanto quita da dívida e quanto sobra. */
+  function porQue(c, l) {
+    if (l.idx === c.vencedor) return "maior lance" + (c.empate ? ", no desempate" : "");
+    if (l.situacao === "valido") return l.valor === c.lance ? "empatou e perdeu no desempate" : "menor que o vencedor";
+    if (l.situacao === "abaixo") return "abaixo do mínimo";
+    if (l.situacao === "acima") return "passa do dinheiro que tem (" + brl(l.dinheiro) + ")";
+    return "não deu lance";
+  }
+  function linhaDaSoma(rotulo, valor, cls) {
+    return '<div class="' + (cls || "") + '"><dt>' + rotulo + "</dt><dd>" + valor + "</dd></div>";
+  }
+  function contaDoLance(g, o, c) {
+    var leilao = c.devedor != null;
+    var nome = function (idx) { return esc(g.jogadores[idx].nome); };
+    var pct = Math.round(D.REGRAS.descontoPolitico * 100) + "%";
+    var html = '<div class="conta">' +
+      '<p class="conta-regra">Lance mínimo <b>' + brl(c.minimo) + "</b>, metade de " + brl(c.preco) +
+      ". Cada um dá no máximo o dinheiro que tem.</p>" +
+      '<table class="conta-lances"><tbody>' + c.linhas.map(function (l) {
+        var j = g.jogadores[l.idx];
+        return '<tr class="' + (l.idx === c.vencedor ? "venceu" : l.situacao) + '"><th scope="row"><span class="quem" style="--cor:' + j.cor + '">' +
+          avatar(j, "mini") + "<span>" + esc(j.nome) + (j.papel === "politico" ? " <small>Político</small>" : "") + "</span></span></th>" +
+          "<td>" + (l.valor ? brl(l.valor) : "—") + "</td><td>" + porQue(c, l) + "</td></tr>";
+      }).join("") + "</tbody></table>";
+    if (c.empate) {
+      html += '<p class="conta-regra">Empate em ' + brl(c.lance) + ": fica com quem vem primeiro na ordem, " +
+        (leilao ? "a partir de quem senta depois de " + nome(c.devedor) : "começando por quem abriu a licitação") + ".</p>";
+    }
+    var venceu = c.vencedor !== null, quem = venceu ? nome(c.vencedor) : "";
+    var paga = "", destino = "";
+    if (venceu && c.desconto) {
+      paga = linhaDaSoma("Lance de " + quem, brl(c.lance)) +
+        linhaDaSoma("Desconto do Político (" + pct + ")" + (leilao ? ", coberto pelo banco" : ""), "−" + brl(c.desconto)) +
+        linhaDaSoma(quem + " paga ao banco", brl(c.custo), "total");
+    } else if (venceu && !leilao) {
+      paga = linhaDaSoma(quem + " paga ao banco", brl(c.custo), "total");
+    }
+    if (leilao) {
+      destino = linhaDaSoma(!venceu ? "Sem lance válido, o banco arremata pelo mínimo" : c.desconto ? "Lance de " + quem : quem + " paga ao banco", brl(c.lance)) +
+        linhaDaSoma("Quita a dívida de " + nome(c.devedor) + (c.quitado < c.divida ? " (" + brl(c.divida) + ")" : ""), "−" + brl(c.quitado)) +
+        linhaDaSoma("Sobra para " + nome(c.devedor), brl(c.sobra), "total") +
+        (c.restante ? linhaDaSoma(nome(c.devedor) + " ainda deve", brl(c.restante), "deve") : "");
+    }
+    if (paga) html += '<dl class="conta-soma">' + paga + "</dl>";
+    if (destino) html += '<dl class="conta-soma">' + destino + "</dl>";
+    if (!venceu && !leilao) html += '<p class="conta-regra">Ninguém deu lance válido.</p>';
+    return html + "</div>";
+  }
+  root.ZB_PAINEL.contaDoLance = contaDoLance;
 })(typeof window !== "undefined" ? window : globalThis);

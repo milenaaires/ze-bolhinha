@@ -95,13 +95,14 @@ button { font: inherit; }
 /* Mapa */
 .mapa-wrap { position: relative; }
 .mapa-wrap svg.mapa { width: 100%; height: auto; max-height: 78vh; display: block; }
-.mapa path.uf { stroke: #fff; stroke-width: 1.4; transition: fill .3s, opacity .2s; cursor: default; }
+.mapa path.uf { stroke: #fff; stroke-width: 1.4; transition: fill .3s, opacity .2s; cursor: pointer; }
 .mapa path.uf.neutro { fill: url(#padraoNeutro); }
 .mapa .alvo path.uf, .mapa path.uf.alvo { cursor: pointer; stroke: var(--borda); stroke-width: 2.6; animation: pulsa 1s ease-in-out infinite alternate; }
 .mapa.escolhendo path.uf:not(.alvo) { opacity: .45; }
 .mapa path.uf.destaque { stroke: var(--fake); stroke-width: 4; }
 @keyframes pulsa { from { filter: brightness(1); } to { filter: brightness(1.25); } }
-.mapa .selo { cursor: default; }
+.mapa .selo { cursor: pointer; }
+.mapa.escolhendo path.uf:not(.alvo), .mapa.escolhendo .selo:not(.alvo) { cursor: default; }
 .mapa .selo circle { stroke: var(--borda); stroke-width: 1.5; }
 .mapa .selo text { font: 800 9px var(--texto); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .mapa .selo.alvo { cursor: pointer; }
@@ -431,6 +432,10 @@ a { color: var(--verde); }
 .carta.objetivo .cab { background: #343b37; }
 .carta.obra .cab { background: #8a6540; }
 .carta.obra.privada .cab { background: #4d7975; }
+.carta.obra .obra-selo { font-size: 10px; font-weight: 800; letter-spacing: .12em; color: var(--tinta-suave); }
+.carta.obra .obra-descricao { max-width: 34em; font-size: 13px; line-height: 1.35; color: #49524c; }
+.carta.obra .obra-efeito { font-size: 12px; line-height: 1.4; padding: 8px 10px; border-radius: 6px; background: #f2f0e9; }
+.carta.obra .obra-licitacao { font-size: 11px; color: var(--tinta-suave); }
 .carta.blindagem .cab { background: #655775; }
 .carta.blindagem .corpo { background: #f1eee7; }
 .carta.blindagem .efeito { background: #efe2bd; border: 1px solid #cbb77e; border-radius: 4px; }
@@ -599,6 +604,15 @@ body {
 .palco svg.mapa { filter: drop-shadow(0 10px 22px rgba(19, 44, 36, .14)); }
 .mapa-legenda { border-top: 0; padding-top: 4px; }
 .mapa-legenda .lg-ic { font-weight: 700; color: var(--tinta); }
+.mapa-legenda .lg-dica { font-style: italic; }
+
+/* cartão do estado (#69) */
+.cartao-dono { margin: 0 0 10px; font-size: 16px; }
+.cartao-blind { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--tinta-suave); border: 1px solid currentColor; border-radius: 6px; padding: 1px 8px; }
+.posse { list-style: none; margin: 0; padding: 0; max-height: 45vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.posse li { padding: 8px 4px; border-bottom: 1px solid #d8ccb4; font-size: 14px; }
+.posse li:last-child { border-bottom: 0; }
+.posse .manchete { margin-top: 3px; font-style: italic; color: var(--tinta-suave); }
 .mapa.com-objetivo path.uf:not(.objetivo):not(.alvo) { opacity: .62; }
 .mapa path.uf.objetivo { stroke: var(--amarelo-escuro); stroke-width: 2.6; stroke-dasharray: 5 3; }
 .mapa .selo.objetivo circle { stroke: var(--amarelo-escuro); stroke-width: 3; }
@@ -827,3 +841,51 @@ body {
 .pago.patrocinio { color: #315f4d; background: rgba(49, 95, 77, .12); border-color: rgba(49, 95, 77, .3); }
 .pago.resposta { color: #405f78; background: rgba(64, 95, 120, .12); border-color: rgba(64, 95, 120, .3); }
 .oferta-paga { margin: 14px 0 0; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .5); font-size: 13.5px; }
+
+/* Fim de jogo (#67): só o painel da aba rola; sem vidro, para o Safari desenhar a tabela ao rolar */
+.modal-fundo.modal-final { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(19, 44, 36, .6); }
+.modal.modal-final, .vidro-liquido .modal.modal-final[data-refracao] {
+  -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--papel);
+  width: min(760px, 100%); max-height: 92vh; overflow: hidden; display: flex; flex-direction: column;
+}
+.modal-final .conteudo { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.modal-final .botoes { flex: none; }
+.abas { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid #d8ccb4; margin-bottom: 8px; }
+.aba { font: inherit; font-size: 14px; font-weight: 700; border: 1px solid transparent; border-bottom: none; background: transparent; color: var(--tinta-suave); padding: 8px 12px; border-radius: 10px 10px 0 0; cursor: pointer; margin-bottom: -1px; }
+.aba.ativa { background: var(--papel); color: inherit; border-color: #d8ccb4; }
+.aba-painel { flex: 1 1 auto; min-height: 120px; overflow: auto; -webkit-overflow-scrolling: touch; }
+.aba-painel[hidden] { display: none; }
+.modal-final table.hist thead th { position: sticky; top: 0; background: var(--papel); z-index: 1; }
+@media (max-width: 480px) { .abas { flex-wrap: nowrap; gap: 2px; } .aba { font-size: 12px; padding: 7px 8px; } }
+
+/* Licitação e leilão (#70): o lance de cada um, por que vale ou não e a conta de quem paga e do que sobra */
+.leilao { display: grid; grid-template-columns: minmax(0, 220px) 1fr; gap: 14px; align-items: start; }
+@media (max-width: 560px) { .leilao { grid-template-columns: 1fr; } .leilao > .carta { max-width: 220px; margin: 0 auto; } }
+.lance { display: grid; gap: 4px; margin: 10px 0; font-weight: 800; }
+.lance small { font-weight: 600; color: var(--tinta-suave); }
+.lance input { font: inherit; padding: 8px 10px; border: 1px solid #c5c8bd; border-radius: 10px; background: rgba(255, 255, 255, .75); width: 100%; }
+.lance input[aria-invalid="true"] { border-color: var(--fake); box-shadow: 0 0 0 2px rgba(163, 72, 62, .18); }
+.lance .lance-aviso { min-height: 1em; font-size: 12.5px; }
+.lance .lance-aviso.erro { color: var(--fake); font-weight: 700; }
+.conta { display: grid; gap: 10px; margin-bottom: 4px; }
+.conta-regra { margin: 0; font-size: 13.5px; color: var(--tinta-suave); }
+.conta-lances { width: 100%; border-collapse: collapse; font-size: 14px; }
+.conta-lances th, .conta-lances td { padding: 6px 6px; border-bottom: 1px solid rgba(37, 43, 39, .1); text-align: left; vertical-align: middle; }
+.conta-lances th { font-weight: 700; }
+.conta-lances .quem { display: flex; align-items: center; gap: 8px; }
+.conta-lances .avatar { flex: none; }
+.conta-lances th small { font-weight: 600; color: var(--tinta-suave); }
+.conta-lances td:nth-child(2) { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; text-align: right; }
+.conta-lances td:last-child { font-size: 13px; color: var(--tinta-suave); }
+.conta-lances tr.venceu { background: rgba(49, 95, 77, .1); }
+.conta-lances tr.venceu td:last-child { color: var(--fato); font-weight: 700; }
+.conta-lances tr.abaixo td:last-child, .conta-lances tr.acima td:last-child { color: var(--fake); }
+.conta-lances tr.sem td, .conta-lances tr.abaixo td:nth-child(2), .conta-lances tr.acima td:nth-child(2) { color: var(--tinta-suave); }
+.conta-lances tr.abaixo td:nth-child(2), .conta-lances tr.acima td:nth-child(2) { text-decoration: line-through; }
+.conta-soma { margin: 0; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .55); border: 1px solid rgba(255, 255, 255, .7); font-size: 14px; }
+.conta-soma > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 3px 0; }
+.conta-soma dt { margin: 0; }
+.conta-soma dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.conta-soma .total:first-child { border-top: 0; margin-top: 0; padding-top: 3px; }
+.conta-soma .total { border-top: 1px solid rgba(37, 43, 39, .18); margin-top: 3px; padding-top: 6px; font-weight: 800; }
+.conta-soma .deve { color: var(--fake); font-weight: 700; }

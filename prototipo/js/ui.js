@@ -41,8 +41,8 @@
     return new Promise(function (resolver) {
       var raiz = $("modalRaiz");
       var fundo = document.createElement("div");
-      fundo.className = "modal-fundo";
-      fundo.innerHTML = '<div class="modal" role="dialog" aria-modal="true">' +
+      fundo.className = "modal-fundo" + (opts.classe ? " " + opts.classe : "");
+      fundo.innerHTML = '<div class="modal' + (opts.classe ? " " + opts.classe : "") + '" role="dialog" aria-modal="true">' +
         (opts.titulo ? "<h2>" + semEmoji(opts.titulo) + "</h2>" : "") + '<div class="conteudo">' + semEmoji(opts.html || "") + "</div>" +
         '<div class="botoes"></div></div>';
       var caixaBotoes = fundo.querySelector(".botoes");
@@ -252,10 +252,46 @@
       return '<span><i style="background:' + j.cor + '"></i>' + esc(j.nome) + " (" + E.estadosDe(g, j.idx).length + ")</span>";
     }).join("") + '<span><i style="background:#d7d5cb"></i>Neutro</span><span><b class="lg-ic">O</b> obra pública</span>' +
       '<span><b class="lg-ic">P</b> obra privada</span><span><b class="lg-ic">B</b> blindado</span>' +
-      (objetivoNoMapa.length ? '<span><i style="background:transparent;outline:2px dashed var(--amarelo-escuro);outline-offset:-2px"></i>seu objetivo</span>' : "");
+      (objetivoNoMapa.length ? '<span><i style="background:transparent;outline:2px dashed var(--amarelo-escuro);outline-offset:-2px"></i>seu objetivo</span>' : "") +
+      (escolhaAlvo ? "" : '<span class="lg-dica">Clique num estado para ver o histórico</span>');
+  }
+  /* ---------- Cartão do estado (#69): dono atual e linha do tempo de posse ---------- */
+  var MOTIVOS_POSSE = {
+    inicial: "Distribuição inicial", noticia: "Conquista por notícia", unanimidade: "Conquista pela unanimidade",
+    devolucao: "Devolução por contestação", impacto: "Neutralizado por impacto",
+    recuperacao: "Entregue na Recuperação Judicial", eliminacao: "Eliminação do dono"
+  };
+  var cartaoAberto = null; // { uf, el }: o modal do cartão enquanto estiver na tela
+  function nomeDono(i) { return i === null ? "Neutro" : nomeCor(g.jogadores[i]); }
+  function htmlCartao(uf) {
+    var d = g.dono[uf], linha = E.linhaDoTempo(g, uf);
+    var topo = '<p class="cartao-dono">Dono agora: ' + nomeDono(d) + (g.blindados[uf] ? ' <span class="cartao-blind">blindado</span>' : "") + "</p>";
+    if (!linha.length) return topo + '<p class="dica">' + esc(uf) + " é neutro e nunca teve dono.</p>";
+    return topo + '<ol class="posse">' + linha.map(function (e) {
+      return "<li><small>R" + e.rodada + "</small> " + nomeDono(e.de) + " → " + nomeDono(e.para) + " · " + MOTIVOS_POSSE[e.motivo] +
+        (e.manchete ? '<div class="manchete">“' + esc(e.manchete) + "”</div>" : "") + "</li>";
+    }).join("") + "</ol>";
+  }
+  function montarCartao(primeiraVez) {
+    if (!cartaoAberto) return;
+    var conteudo = cartaoAberto.el.querySelector(".conteudo");
+    var anterior = conteudo.querySelector(".posse");
+    var rolagem = anterior ? anterior.scrollTop : 0;
+    conteudo.innerHTML = semEmoji(htmlCartao(cartaoAberto.uf));
+    var lista = conteudo.querySelector(".posse");
+    // ao abrir, a entrada mais recente aparece sem rolar; ao remontar, a rolagem fica onde estava
+    if (lista) lista.scrollTop = primeiraVez ? lista.scrollHeight : rolagem;
+  }
+  function abrirCartao(uf) {
+    modal({
+      titulo: "Histórico de " + D.ESTADOS[uf].nome, html: "",
+      botoes: [{ txt: "Fechar", cls: "verde", valor: true }],
+      montar: function (el) { cartaoAberto = { uf: uf, el: el }; montarCartao(true); }
+    }).then(function () { cartaoAberto = null; });
   }
   function cliqueUF(uf) {
-    if (!escolhaAlvo || escolhaAlvo.alvos.indexOf(uf) < 0) return;
+    if (!escolhaAlvo) { if (!$("modalRaiz").firstChild) abrirCartao(uf); return; }
+    if (escolhaAlvo.alvos.indexOf(uf) < 0) return;
     var r = escolhaAlvo.resolver;
     escolhaAlvo = null;
     renderBolha();
@@ -284,6 +320,7 @@
       return "<li><small>R" + l.rodada + "</small> " + esc(semEmoji(l.texto)) + "</li>";
     }).join("");
     atualizarMapa();
+    montarCartao();
   }
 
   function painel(html) { $("painelAcoes").innerHTML = semEmoji(html); }
@@ -746,7 +783,15 @@
   }
 
   /* rj (opcional): leilão de Recuperação Judicial { uf, devedor: dívida de proximaDivida }. O devedor não dá lance,
-     o lance abate a dívida e, sem lance, o banco arremata pelo mínimo. */
+     o lance abate a dívida e, sem lance, o banco arremata pelo mínimo. Cada pessoa dá no máximo o dinheiro que
+     tem; no fim, a conta mostra o lance de cada um, quem venceu, quanto pagou e o que sobrou (#70). */
+  function avisoDoLance(o, j, v) {
+    var sit = E.situacaoDoLance(g, o, j.idx, v);
+    if (sit === "abaixo") return { erro: true, txt: "O mínimo é " + brl(E.lanceMinimo(o)) + ". Deixe 0 para não dar lance." };
+    if (sit === "acima") return { erro: true, txt: esc(j.nome) + " tem só " + brl(E.lanceMaximo(g, j.idx)) + "." };
+    if (sit === "valido" && E.custoDoLance(g, j.idx, v) !== v) return { erro: false, txt: "Se vencer, paga " + brl(E.custoDoLance(g, j.idx, v)) + " (Político)." };
+    return { erro: false, txt: "" };
+  }
   async function fluxoLicitacao(obraId, rj) {
     var o = E.obra(obraId), min = E.lanceMinimo(o);
     var lances = {};
@@ -754,33 +799,49 @@
     var aptos = E.ativos(g).filter(function (idx) { return idx !== devedor; });
     var hs = humanos().filter(function (j) { return j.idx !== devedor; });
     aptos.forEach(function (idx) { if (g.jogadores[idx].bot) lances[idx] = B.lance(g, idx, o); });
+    var pct = Math.round(R.descontoPolitico * 100) + "%";
+    var regra = "Lance mínimo <b>" + brl(min) + "</b> (metade de " + brl(o.preco) + "). Ninguém dá lance maior que o dinheiro que tem. " +
+      "O Político paga " + pct + " menos do lance que vencer" + (rj ? ", e o banco cobre o desconto." : ". No empate, fica com quem abriu a licitação.");
     var intro = rj
       ? "<p><b>Recuperação Judicial:</b> " + nomeCor(g.jogadores[devedor]) + " deve " + brl(rj.devedor.valor) + " (" + esc(rj.devedor.motivo) +
-        ") e não pode pagar. Quem der o maior lance (mínimo " + brl(min) + ") fica com o contrato e a renda da obra. O lance abate a dívida e a sobra volta para o devedor, que não dá lance. Sem lance, o banco arremata pelo mínimo e o contrato é cancelado."
-      : '<p class="dica">Leilão aberto! Quem der o maior lance (mínimo ' + brl(min) + ") fica com o contrato e recebe a renda da obra.";
+        ") e não pode pagar. Quem der o maior lance fica com o contrato e a renda da obra. O lance quita a dívida e a sobra volta para o devedor, que não dá lance. Sem lance, o banco arremata pelo mínimo e o contrato é cancelado.</p>"
+      : '<p class="dica">Leilão aberto! Quem der o maior lance fica com o contrato e recebe a renda da obra.</p>';
     await modal({
       titulo: rj ? "⚖️ Recuperação Judicial: leilão de " + esc(o.nome) : "🔨 Licitação de obra " + tipoObra(o) + ": " + esc(o.nome),
-      html: '<div style="display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:14px;align-items:start">' + RD.obra(o) +
-        "<div>" + intro + ' Bots já deram seus lances em envelope fechado.</p>' +
+      html: '<div class="leilao">' + RD.obra(o) + "<div>" + intro + '<p class="dica">' + regra + "</p>" +
+        (aptos.some(function (idx) { return g.jogadores[idx].bot; }) ? '<p class="dica">Os bots já deram seus lances em envelope fechado.</p>' : "") +
         hs.map(function (j) {
-          return '<label style="display:block;margin:8px 0;font-weight:800">' + esc(j.nome) + " (tem " + brl(j.dinheiro) +
-            (j.papel === "politico" ? ", paga " + Math.round(R.descontoPolitico * 100) + "% menos" : "") + ")<br>" +
-            '<input type="number" step="100" min="0" value="0" data-lance="' + j.idx + '" style="font:inherit;padding:8px;border:2px solid #2a1a10;border-radius:10px;width:100%"></label>';
+          var max = E.lanceMaximo(g, j.idx);
+          return '<label class="lance"><span>' + esc(j.nome) + " <small>tem " + brl(max) + (j.papel === "politico" ? ", Político" : "") + "</small></span>" +
+            '<input type="number" inputmode="numeric" step="50" min="0" max="' + max + '" value="0" data-lance="' + j.idx + '">' +
+            '<small class="lance-aviso" data-aviso="' + j.idx + '" aria-live="polite"></small></label>';
         }).join("") + "</div></div>",
       botoes: [{ txt: "Abrir envelopes", cls: "verde grande" }],
       montar: function (el, fechar) {
         var btn = el.querySelector(".botoes .btn");
-        btn.onclick = function () {
-          Array.prototype.forEach.call(el.querySelectorAll("[data-lance]"), function (inp) {
-            lances[+inp.getAttribute("data-lance")] = Math.max(0, Math.round((+inp.value || 0) / 100) * 100);
+        var inputs = el.querySelectorAll("[data-lance]");
+        function ler(inp) { return Math.max(0, Math.floor(+inp.value || 0)); }
+        function conferir() {
+          var algumErro = false;
+          Array.prototype.forEach.call(inputs, function (inp) {
+            var j = g.jogadores[+inp.getAttribute("data-lance")], a = avisoDoLance(o, j, ler(inp));
+            var aviso = el.querySelector('[data-aviso="' + j.idx + '"]');
+            aviso.innerHTML = a.txt;
+            aviso.classList.toggle("erro", a.erro);
+            inp.setAttribute("aria-invalid", a.erro ? "true" : "false");
+            if (a.erro) algumErro = true;
           });
+          btn.disabled = algumErro;
+        }
+        Array.prototype.forEach.call(inputs, function (inp) { inp.addEventListener("input", conferir); });
+        btn.onclick = function () {
+          conferir();
+          if (btn.disabled) return;
+          Array.prototype.forEach.call(inputs, function (inp) { lances[+inp.getAttribute("data-lance")] = ler(inp); });
           fechar();
         };
       }
     });
-    var listaLances = "<p>" + aptos.map(function (idx) {
-      return esc(g.jogadores[idx].nome) + ": " + (lances[idx] ? brl(lances[idx]) : "sem lance");
-    }).join("<br>") + "</p>";
     if (rj) {
       var r = E.leiloarObra(g, rj.uf, lances);
       feito(devedor, "Teve a obra de " + rj.uf + " leiloada por dívida");
@@ -788,24 +849,23 @@
       render();
       await modal({
         titulo: r.vencedor !== null ? "🏆 Contrato leiloado!" : "🏦 O banco arrematou",
-        html: listaLances + "<p>" + (r.vencedor !== null
-          ? "<b>" + esc(g.jogadores[r.vencedor].nome) + "</b> venceu com lance de " + brl(r.lance) + " e pagou " + brl(r.custo) + ". Fica com o contrato e a renda de " + o.icone + " " + esc(o.nome) + "."
-          : "Ninguém deu lance válido. O banco arrematou por " + brl(r.lance) + ", o contrato foi cancelado e a obra continua no estado, sem renda.") + "</p>" +
-          "<p>A dívida de " + esc(g.jogadores[devedor].nome) + " caiu " + brl(r.quitado) + (r.sobra ? " e " + brl(r.sobra) + " voltaram para o devedor" : "") + ". " +
-          (r.restante ? "<b>Ainda deve " + brl(r.restante) + ".</b>" : "<b>Dívida quitada.</b>") + "</p>",
+        html: P.contaDoLance(g, o, r) + "<p>" + (r.vencedor !== null
+          ? "<b>" + esc(g.jogadores[r.vencedor].nome) + "</b> fica com o contrato e a renda de " + o.icone + " " + esc(o.nome) + "."
+          : "O contrato foi cancelado e a obra continua no estado, sem renda.") + " " +
+          (r.restante ? "" : "<b>Dívida quitada.</b>") + "</p>",
         botoes: [{ txt: "Continuar", cls: "verde" }]
       });
       return;
     }
-    var venc = E.licitar(g, obraId, lances);
-    feito(g.vez, !venc ? "Abriu licitação em " + o.uf + " e ninguém deu lance" : venc.idx === g.vez ? "Ganhou a própria licitação em " + o.uf : "Abriu licitação em " + o.uf);
-    if (venc && venc.idx !== g.vez) feito(venc.idx, "Ganhou o contrato de " + o.uf + " por " + brl(venc.custo));
+    var c = E.licitar(g, obraId, lances);
+    feito(g.vez, c.vencedor === null ? "Abriu licitação em " + o.uf + " e ninguém deu lance" : c.vencedor === g.vez ? "Ganhou a própria licitação em " + o.uf : "Abriu licitação em " + o.uf);
+    if (c.vencedor !== null && c.vencedor !== g.vez) feito(c.vencedor, "Ganhou o contrato de " + o.uf + " por " + brl(c.custo));
     render();
     await modal({
-      titulo: venc ? "🏆 Contrato fechado!" : "🦗 Licitação deserta",
-      html: listaLances +
-        (venc ? "<p><b>" + esc(g.jogadores[venc.idx].nome) + "</b> venceu e pagou " + brl(venc.custo) + ". " + o.icone + " " + esc(o.nome) + " vai sair do papel (talvez).</p>"
-          : "<p>Ninguém deu lance válido. A obra continua só na maquete.</p>"),
+      titulo: c.vencedor !== null ? "🏆 Contrato fechado!" : "🦗 Licitação deserta",
+      html: P.contaDoLance(g, o, c) +
+        (c.vencedor !== null ? "<p><b>" + esc(g.jogadores[c.vencedor].nome) + "</b> fica com o contrato. " + o.icone + " " + esc(o.nome) + " vai sair do papel (talvez).</p>"
+          : "<p>A obra continua só na maquete.</p>"),
       botoes: [{ txt: "Continuar", cls: "verde" }]
     });
   }
@@ -949,9 +1009,27 @@
     $("fala").textContent = s.fakesAcreditadas
       ? "Viu como é fácil? " + s.fakesAcreditadas + " fake(s) colaram só porque eram convincentes."
       : "Ninguém caiu em fake. Vocês são bons mesmo… ou tiveram sorte?";
+    var linhasHist = s.historico.map(function (h) {
+      return "<tr><td>" + esc(h.carta.manchete) + "</td><td><b style='color:" + (h.carta.tipo === "FAKE" ? "var(--fake)" : "var(--fato)") + "'>" +
+        h.carta.tipo + "</b></td><td>" + (h.impulsionou ? "acreditou" : "duvidou") + "</td><td>" +
+        (h.carta.fonte_url ? '<a href="' + esc(h.carta.fonte_url) + '" target="_blank" rel="noopener">' + esc(h.carta.fonte_nome) + "</a>" : esc(h.carta.fonte_nome || "")) +
+        "</td></tr>";
+    }).join("");
+    /* #67: a tabela de notícias vem primeiro, numa aba própria. Só o painel da aba rola;
+       título, abas e botões ficam fixos, e o modal final não usa o efeito de vidro. */
     return modal({
       titulo: titulo,
-      html: "<h3 style='font-family:var(--display);font-weight:400;margin:6px 0'>📊 Placar da manipulação</h3>" +
+      classe: "modal-final",
+      html: '<p class="dica" style="margin:0 0 8px">O algoritmo do jogo só olhava a votação: quem convencia mais, conquistava, fosse verdade ou não. É assim que bolhas e fake news se alimentam.</p>' +
+        '<div class="abas" role="tablist">' +
+        '<button class="aba ativa" role="tab" aria-selected="true" data-aba="hist">🗞️ Tudo o que circulou (' + s.historico.length + ")</button>" +
+        '<button class="aba" role="tab" aria-selected="false" data-aba="placar">📊 Placar da manipulação</button></div>' +
+        '<div class="aba-painel" data-painel="hist" role="tabpanel">' +
+        (s.historico.length
+          ? '<table class="hist"><thead><tr><th>Notícia</th><th>Era</th><th>Mesa</th><th>Fonte</th></tr></thead><tbody>' + linhasHist + "</tbody></table>"
+          : '<p class="dica">Nenhuma notícia foi apresentada nesta partida.</p>') +
+        "</div>" +
+        '<div class="aba-painel" data-painel="placar" role="tabpanel" hidden>' +
         '<div class="placar">' +
         "<div><b>" + s.fakesAcreditadas + "</b>fakes acreditadas" + (totalFakes ? " de " + totalFakes : "") + "</div>" +
         "<div><b>" + s.fakesDesmentidas + "</b>fakes desmentidas</div>" +
@@ -963,17 +1041,21 @@
         "<div><b>" + s.recuperacoes + "</b>Recuperações Judiciais</div>" +
         "<div><b>" + s.estadosPerdidos + "</b>estados entregues à dívida</div>" +
         "<div><b>" + s.eliminacoes + "</b>jogadores eliminados</div>" +
-        "<div><b>" + g.termometro + "/" + R.termometroMax + "</b>polarização final</div></div>" +
-        '<p class="dica">O algoritmo do jogo só olhava a votação: quem convencia mais, conquistava, fosse verdade ou não. É assim que bolhas e fake news se alimentam.</p>' +
-        "<h3 style='font-family:var(--display);font-weight:400;margin:10px 0 4px'>🗞️ Tudo o que circulou</h3>" +
-        '<table class="hist"><thead><tr><th>Notícia</th><th>Era</th><th>Mesa</th><th>Fonte</th></tr></thead><tbody>' +
-        s.historico.map(function (h) {
-          return "<tr><td>" + esc(h.carta.manchete) + "</td><td><b style='color:" + (h.carta.tipo === "FAKE" ? "var(--fake)" : "var(--fato)") + "'>" +
-            h.carta.tipo + "</b></td><td>" + (h.impulsionou ? "acreditou" : "duvidou") + "</td><td>" +
-            (h.carta.fonte_url ? '<a href="' + esc(h.carta.fonte_url) + '" target="_blank" rel="noopener">' + esc(h.carta.fonte_nome) + "</a>" : esc(h.carta.fonte_nome || "")) +
-            "</td></tr>";
-        }).join("") + "</tbody></table>",
-      botoes: [{ txt: "Ver o mapa", valor: "mapa" }, { txt: "🔄 Nova partida", cls: "verde grande", valor: "nova" }]
+        "<div><b>" + g.termometro + "/" + R.termometroMax + "</b>polarização final</div></div></div>",
+      botoes: [{ txt: "Ver o mapa", valor: "mapa" }, { txt: "🔄 Nova partida", cls: "verde grande", valor: "nova" }],
+      montar: function (el) {
+        var abas = el.querySelectorAll("[data-aba]");
+        Array.prototype.forEach.call(abas, function (b) {
+          b.onclick = function () {
+            Array.prototype.forEach.call(abas, function (x) {
+              var ativa = x === b;
+              x.classList.toggle("ativa", ativa);
+              x.setAttribute("aria-selected", ativa ? "true" : "false");
+              el.querySelector('[data-painel="' + x.getAttribute("data-aba") + '"]').hidden = !ativa;
+            });
+          };
+        });
+      }
     }).then(function (v) { if (v === "nova") location.reload(); });
   }
 
