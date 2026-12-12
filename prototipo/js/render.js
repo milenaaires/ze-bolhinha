@@ -115,7 +115,7 @@
       '<div style="font-family:var(--display);font-size:20px">' + brl(o.preco) + '</div>' +
       '<div class="obra-efeito"><b>Rende:</b> R$ 100 por turno ao dono do contrato.<br>' +
       '<b>Defesa:</b> ' + (privada ? "não defende o estado; não conta como obra pública." : "+1 voto DUVIDO; conta para o objetivo de obras públicas.") + '</div>' +
-      '<div class="obra-licitacao">Lance mínimo: ' + brl(Math.round(o.preco * D.REGRAS.lanceMinimoLicitacao / 100) * 100) + '</div>' +
+      '<div class="obra-licitacao">Lance mínimo: ' + brl(Math.round(o.preco * D.REGRAS.lanceMinimoLicitacao)) + '</div>' +
       '</div></div>';
   }
 

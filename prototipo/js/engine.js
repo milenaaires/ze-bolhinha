@@ -437,9 +437,11 @@
   function obrasDisponiveis(g, i) {
     return D.OBRAS.filter(function (o) { return g.dono[o.uf] === i && !g.obras[o.uf]; });
   }
-  function precoObra(g, i, o) {
-    return jogador(g, i).papel === "politico" ? Math.round(o.preco * (1 - R.descontoPolitico)) : o.preco;
+  /* Quanto o jogador i paga por um valor de obra ou de lance: o Político paga descontoPolitico a menos. */
+  function custoDoLance(g, i, valor) {
+    return jogador(g, i).papel === "politico" ? Math.round(valor * (1 - R.descontoPolitico)) : valor;
   }
+  function precoObra(g, i, o) { return custoDoLance(g, i, o.preco); }
   function construirObra(g, obraId) {
     var o = obra(obraId), i = g.vez, j = jogador(g, i);
     if (g.dono[o.uf] !== i || g.obras[o.uf]) throw new Error("Obra indisponível.");
@@ -450,32 +452,63 @@
     registrar(g, j.nome + " construiu " + o.icone + " " + o.nome + " em " + o.uf + " por " + brl(preco) + ".");
     return preco;
   }
-  function lanceMinimo(o) { return Math.round(o.preco * R.lanceMinimoLicitacao / 100) * 100; }
-  /* lances: { idx: valor } — vence o maior lance válido (>= mínimo e <= dinheiro). Empate: o primeiro da ordem. */
-  function vencedorDoLance(g, o, lances, ordem) {
-    var min = lanceMinimo(o);
-    var melhor = null;
-    ordem.forEach(function (k) {
-      var v = lances[k] || 0;
-      var custo = jogador(g, k).papel === "politico" ? Math.round(v * (1 - R.descontoPolitico)) : v;
-      if (v >= min && custo <= jogador(g, k).dinheiro && (!melhor || v > melhor.valor)) melhor = { idx: k, valor: v, custo: custo };
-    });
-    return melhor;
+  /* Lance mínimo de licitação e leilão: lanceMinimoLicitacao do preço da obra (metade), sem arredondar. */
+  function lanceMinimo(o) { return Math.round(o.preco * R.lanceMinimoLicitacao); }
+  /* Ninguém dá lance maior que o dinheiro que tem em mãos, nem o Político, que paga menos do que o lance. */
+  function lanceMaximo(g, i) { return jogador(g, i).dinheiro; }
+  /* Situação de um lance: "sem" (zero), "abaixo" do mínimo, "acima" do dinheiro em mãos ou "valido". */
+  function situacaoDoLance(g, o, i, valor) {
+    if (!valor) return "sem";
+    if (valor < lanceMinimo(o)) return "abaixo";
+    if (valor > lanceMaximo(g, i)) return "acima";
+    return "valido";
   }
-  /* Licitação de quem está na vez: ele mesmo e os demais ativos dão lance; empate fica com quem abriu. */
+  /* Ativos depois de "de", na ordem da mesa (sem "de"). */
+  function ordemDaMesa(g, de) {
+    var ordem = [];
+    for (var k = 1; k < g.jogadores.length; k++) {
+      var idx = (de + k) % g.jogadores.length;
+      if (!jogador(g, idx).eliminado) ordem.push(idx);
+    }
+    return ordem;
+  }
+  /* A conta de uma licitação ou de um leilão. lances: { idx: valor }; ordem: quem dá lance, na ordem do desempate.
+     Cada linha diz o lance, o que o jogador pagaria e se o lance vale. Vence o maior lance válido; no empate,
+     quem vem primeiro na ordem. O vencedor paga custoDoLance, e desconto é a parte do lance que ele não paga. */
+  function contaDoLance(g, o, lances, ordem) {
+    var melhor = null;
+    var linhas = ordem.map(function (k) {
+      var v = Math.max(0, Math.floor(+(lances || {})[k] || 0));
+      var linha = { idx: k, valor: v, custo: custoDoLance(g, k, v), dinheiro: jogador(g, k).dinheiro, situacao: situacaoDoLance(g, o, k, v) };
+      if (linha.situacao === "valido" && (!melhor || v > melhor.valor)) melhor = linha;
+      return linha;
+    });
+    return {
+      preco: o.preco, minimo: lanceMinimo(o), linhas: linhas,
+      vencedor: melhor ? melhor.idx : null, lance: melhor ? melhor.valor : 0, custo: melhor ? melhor.custo : 0,
+      desconto: melhor ? melhor.valor - melhor.custo : 0,
+      empate: !!melhor && linhas.filter(function (l) { return l.situacao === "valido" && l.valor === melhor.valor; }).length > 1
+    };
+  }
+  function textoDoLance(g, c) {
+    return jogador(g, c.vencedor).nome + " venceu com lance de " + brl(c.lance) +
+      (c.desconto ? " e pagou " + brl(c.custo) + " (Político, " + Math.round(R.descontoPolitico * 100) + "% menos)" : "") +
+      (c.empate ? ", no desempate" : "");
+  }
+  /* Licitação de quem está na vez: ele mesmo e os demais ativos dão lance; no empate, fica com quem abriu e
+     depois com quem vem antes na ordem da mesa. Devolve a conta (vencedor null se ninguém deu lance válido). */
   function licitar(g, obraId, lances) {
     var o = obra(obraId), i = g.vez;
     if (g.dono[o.uf] !== i || g.obras[o.uf]) throw new Error("Obra indisponível.");
-    var melhor = vencedorDoLance(g, o, lances, [i].concat(quemVota(g, i)));
-    if (!melhor) {
-      registrar(g, "A licitação de " + o.nome + " foi deserta: ninguém deu lance válido.");
-      return null;
+    var c = contaDoLance(g, o, lances, [i].concat(ordemDaMesa(g, i)));
+    if (c.vencedor === null) {
+      registrar(g, "A licitação de " + o.nome + " foi deserta: ninguém deu lance válido (mínimo " + brl(c.minimo) + ").");
+      return c;
     }
-    pagar(g, melhor.idx, melhor.custo, "licitação");
-    g.obras[o.uf] = { id: o.id, contratado: melhor.idx };
-    registrar(g, "Licitação de " + o.icone + " " + o.nome + " (" + o.uf + "): " + jogador(g, melhor.idx).nome +
-      " venceu com lance de " + brl(melhor.valor) + (melhor.custo !== melhor.valor ? " (pagou " + brl(melhor.custo) + ")" : "") + ".");
-    return melhor;
+    pagar(g, c.vencedor, c.custo, "licitação");
+    g.obras[o.uf] = { id: o.id, contratado: c.vencedor };
+    registrar(g, "Licitação de " + o.icone + " " + o.nome + " (" + o.uf + "): " + textoDoLance(g, c) + ".");
+    return c;
   }
 
   /* ---------- Recuperação Judicial ----------
@@ -533,35 +566,32 @@
     }
   }
 
-  /* Etapa 1. Leiloa uma obra do devedor com a regra da licitação: lance mínimo, desconto do Político,
-     devedor sem lance. O lance abate a dívida e a sobra vai para o devedor. Sem lance válido, o banco
-     arremata pelo mínimo e o contrato é cancelado. lances: { idx: valor }. */
+  /* Etapa 1. Leiloa uma obra do devedor com a regra da licitação: lance mínimo, teto no dinheiro em mãos,
+     desconto do Político, devedor sem lance. O lance inteiro abate a dívida e a sobra vai para o devedor: o
+     desconto do Político sai do banco. Sem lance válido, o banco arremata pelo mínimo e o contrato é cancelado.
+     lances: { idx: valor }. Devolve a conta do lance com a dívida, o quitado, a sobra e o que resta dever. */
   function leiloarObra(g, uf, lances) {
     var d = proximaDivida(g);
     if (!d || d.etapa !== "obra") throw new Error("Não há obra a leiloar.");
     if (d.obras.indexOf(uf) < 0) throw new Error("Só dá para leiloar uma obra do devedor.");
     var o = obra(g.obras[uf].id);
-    var ordem = [];
-    for (var k = 1; k < g.jogadores.length; k++) {
-      var idx = (d.idx + k) % g.jogadores.length;
-      if (!jogador(g, idx).eliminado) ordem.push(idx);
-    }
-    var melhor = vencedorDoLance(g, o, lances, ordem);
-    var valor = melhor ? melhor.valor : lanceMinimo(o);
-    var aberta = dividaDe(g, d.idx);
-    var quitado = Math.min(valor, aberta.valor), sobra = valor - quitado;
-    if (melhor) { pagar(g, melhor.idx, melhor.custo, "leilão"); g.obras[uf].contratado = melhor.idx; }
+    var c = contaDoLance(g, o, lances, ordemDaMesa(g, d.idx));
+    var banco = c.vencedor === null;
+    var valor = banco ? c.minimo : c.lance;
+    var aberta = dividaDe(g, d.idx), divida = aberta.valor;
+    var quitado = Math.min(valor, divida), sobra = valor - quitado;
+    if (!banco) { pagar(g, c.vencedor, c.custo, "leilão"); g.obras[uf].contratado = c.vencedor; }
     else g.obras[uf].contratado = null;
     receber(g, d.idx, sobra, "sobra do leilão");
     aberta.valor -= quitado;
     g.stats.dividas.leilao += quitado;
     if (aberta.valor <= 0) removerDivida(g, d.idx);
     registrar(g, "Recuperação Judicial de " + jogador(g, d.idx).nome + ": " + o.icone + " " + o.nome + " (" + uf + ") foi a leilão. " +
-      (melhor ? jogador(g, melhor.idx).nome + " venceu com lance de " + brl(valor) + (melhor.custo !== valor ? " (pagou " + brl(melhor.custo) + ")" : "")
-        : "Ninguém deu lance e o banco arrematou por " + brl(valor) + "; o contrato foi cancelado") +
-      ". Quitou " + brl(quitado) + (sobra ? " e devolveu " + brl(sobra) + " ao devedor" : "") + ".");
-    return { uf: uf, obra: o, vencedor: melhor ? melhor.idx : null, lance: valor, custo: melhor ? melhor.custo : 0,
-      quitado: quitado, sobra: sobra, restante: aberta.valor > 0 ? aberta.valor : 0 };
+      (banco ? "Ninguém deu lance válido e o banco arrematou pelo mínimo, " + brl(valor) + "; o contrato foi cancelado" : textoDoLance(g, c)) +
+      ". Quitou " + brl(quitado) + " da dívida de " + brl(divida) + (sobra ? " e devolveu " + brl(sobra) + " ao devedor" : "") + ".");
+    c.uf = uf; c.obra = o; c.devedor = d.idx; c.banco = banco; c.lance = valor;
+    c.divida = divida; c.quitado = quitado; c.sobra = sobra; c.restante = aberta.valor > 0 ? aberta.valor : 0;
+    return c;
   }
 
   /* Etapa 2. O devedor sem obras entrega os estados escolhidos (não blindados, e a quantidade exata de
@@ -756,4 +786,7 @@
   Object.assign(root.ZB_ENGINE, { rendaDetalhada: rendaDetalhada, descreverRenda: descreverRenda, balancoDaRodada: balancoDaRodada,
     progressoDetalhado: progressoDetalhado, podePatrocinar: podePatrocinar, patrocinar: patrocinar, podeResponder: podeResponder,
     responder: responder, pagosAgora: pagosAgora, podeFinanciarChecagem: podeFinanciarChecagem, financiarChecagem: financiarChecagem });
+  // Conta da licitação e do leilão (#70).
+  Object.assign(root.ZB_ENGINE, { custoDoLance: custoDoLance, lanceMaximo: lanceMaximo, situacaoDoLance: situacaoDoLance,
+    contaDoLance: contaDoLance, ordemDaMesa: ordemDaMesa });
 })(typeof window !== "undefined" ? window : globalThis);
