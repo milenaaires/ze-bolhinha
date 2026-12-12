@@ -53,11 +53,12 @@ tests/renda.js      renda detalhada e extrato do dinheiro
 tests/painel.js     progresso do objetivo e painéis do jogador
 tests/gastos.js     post patrocinado, direito de resposta e checagem financiada
 tests/historico.js  linha do tempo de posse de cada estado
+tests/leilao.js     conta da licitação e do leilão
 ```
 
 Para mudar valores (dinheiro inicial, multas, tamanho do termômetro, número de rodadas), edite `REGRAS` em `js/data.js`.
 
-Para testar o equilíbrio do jogo, rode `node tests/simular.js 500`. Ele mostra como as partidas terminam e quais objetivos vencem mais. Para conferir as regras, rode `node tests/termometro.js`, `node tests/poderes.js`, `node tests/renda.js`, `node tests/painel.js`, `node tests/gastos.js` e `node tests/historico.js`. No jogo, clique num estado do mapa para ver o dono atual e o histórico dele.
+Para testar o equilíbrio do jogo, rode `node tests/simular.js 500`. Ele mostra como as partidas terminam e quais objetivos vencem mais. Para conferir as regras, rode `node tests/termometro.js`, `node tests/poderes.js`, `node tests/renda.js`, `node tests/painel.js`, `node tests/gastos.js`, `node tests/historico.js` e `node tests/leilao.js`. No jogo, clique num estado do mapa para ver o dono atual e o histórico dele.
 
 ## Créditos
 
