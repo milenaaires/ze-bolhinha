@@ -783,7 +783,15 @@
   }
 
   /* rj (opcional): leilão de Recuperação Judicial { uf, devedor: dívida de proximaDivida }. O devedor não dá lance,
-     o lance abate a dívida e, sem lance, o banco arremata pelo mínimo. */
+     o lance abate a dívida e, sem lance, o banco arremata pelo mínimo. Cada pessoa dá no máximo o dinheiro que
+     tem; no fim, a conta mostra o lance de cada um, quem venceu, quanto pagou e o que sobrou (#70). */
+  function avisoDoLance(o, j, v) {
+    var sit = E.situacaoDoLance(g, o, j.idx, v);
+    if (sit === "abaixo") return { erro: true, txt: "O mínimo é " + brl(E.lanceMinimo(o)) + ". Deixe 0 para não dar lance." };
+    if (sit === "acima") return { erro: true, txt: esc(j.nome) + " tem só " + brl(E.lanceMaximo(g, j.idx)) + "." };
+    if (sit === "valido" && E.custoDoLance(g, j.idx, v) !== v) return { erro: false, txt: "Se vencer, paga " + brl(E.custoDoLance(g, j.idx, v)) + " (Político)." };
+    return { erro: false, txt: "" };
+  }
   async function fluxoLicitacao(obraId, rj) {
     var o = E.obra(obraId), min = E.lanceMinimo(o);
     var lances = {};
@@ -791,33 +799,49 @@
     var aptos = E.ativos(g).filter(function (idx) { return idx !== devedor; });
     var hs = humanos().filter(function (j) { return j.idx !== devedor; });
     aptos.forEach(function (idx) { if (g.jogadores[idx].bot) lances[idx] = B.lance(g, idx, o); });
+    var pct = Math.round(R.descontoPolitico * 100) + "%";
+    var regra = "Lance mínimo <b>" + brl(min) + "</b> (metade de " + brl(o.preco) + "). Ninguém dá lance maior que o dinheiro que tem. " +
+      "O Político paga " + pct + " menos do lance que vencer" + (rj ? ", e o banco cobre o desconto." : ". No empate, fica com quem abriu a licitação.");
     var intro = rj
       ? "<p><b>Recuperação Judicial:</b> " + nomeCor(g.jogadores[devedor]) + " deve " + brl(rj.devedor.valor) + " (" + esc(rj.devedor.motivo) +
-        ") e não pode pagar. Quem der o maior lance (mínimo " + brl(min) + ") fica com o contrato e a renda da obra. O lance abate a dívida e a sobra volta para o devedor, que não dá lance. Sem lance, o banco arremata pelo mínimo e o contrato é cancelado."
-      : '<p class="dica">Leilão aberto! Quem der o maior lance (mínimo ' + brl(min) + ") fica com o contrato e recebe a renda da obra.";
+        ") e não pode pagar. Quem der o maior lance fica com o contrato e a renda da obra. O lance quita a dívida e a sobra volta para o devedor, que não dá lance. Sem lance, o banco arremata pelo mínimo e o contrato é cancelado.</p>"
+      : '<p class="dica">Leilão aberto! Quem der o maior lance fica com o contrato e recebe a renda da obra.</p>';
     await modal({
       titulo: rj ? "⚖️ Recuperação Judicial: leilão de " + esc(o.nome) : "🔨 Licitação de obra " + tipoObra(o) + ": " + esc(o.nome),
-      html: '<div style="display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:14px;align-items:start">' + RD.obra(o) +
-        "<div>" + intro + ' Bots já deram seus lances em envelope fechado.</p>' +
+      html: '<div class="leilao">' + RD.obra(o) + "<div>" + intro + '<p class="dica">' + regra + "</p>" +
+        (aptos.some(function (idx) { return g.jogadores[idx].bot; }) ? '<p class="dica">Os bots já deram seus lances em envelope fechado.</p>' : "") +
         hs.map(function (j) {
-          return '<label style="display:block;margin:8px 0;font-weight:800">' + esc(j.nome) + " (tem " + brl(j.dinheiro) +
-            (j.papel === "politico" ? ", paga " + Math.round(R.descontoPolitico * 100) + "% menos" : "") + ")<br>" +
-            '<input type="number" step="100" min="0" value="0" data-lance="' + j.idx + '" style="font:inherit;padding:8px;border:2px solid #2a1a10;border-radius:10px;width:100%"></label>';
+          var max = E.lanceMaximo(g, j.idx);
+          return '<label class="lance"><span>' + esc(j.nome) + " <small>tem " + brl(max) + (j.papel === "politico" ? ", Político" : "") + "</small></span>" +
+            '<input type="number" inputmode="numeric" step="50" min="0" max="' + max + '" value="0" data-lance="' + j.idx + '">' +
+            '<small class="lance-aviso" data-aviso="' + j.idx + '" aria-live="polite"></small></label>';
         }).join("") + "</div></div>",
       botoes: [{ txt: "Abrir envelopes", cls: "verde grande" }],
       montar: function (el, fechar) {
         var btn = el.querySelector(".botoes .btn");
-        btn.onclick = function () {
-          Array.prototype.forEach.call(el.querySelectorAll("[data-lance]"), function (inp) {
-            lances[+inp.getAttribute("data-lance")] = Math.max(0, Math.round((+inp.value || 0) / 100) * 100);
+        var inputs = el.querySelectorAll("[data-lance]");
+        function ler(inp) { return Math.max(0, Math.floor(+inp.value || 0)); }
+        function conferir() {
+          var algumErro = false;
+          Array.prototype.forEach.call(inputs, function (inp) {
+            var j = g.jogadores[+inp.getAttribute("data-lance")], a = avisoDoLance(o, j, ler(inp));
+            var aviso = el.querySelector('[data-aviso="' + j.idx + '"]');
+            aviso.innerHTML = a.txt;
+            aviso.classList.toggle("erro", a.erro);
+            inp.setAttribute("aria-invalid", a.erro ? "true" : "false");
+            if (a.erro) algumErro = true;
           });
+          btn.disabled = algumErro;
+        }
+        Array.prototype.forEach.call(inputs, function (inp) { inp.addEventListener("input", conferir); });
+        btn.onclick = function () {
+          conferir();
+          if (btn.disabled) return;
+          Array.prototype.forEach.call(inputs, function (inp) { lances[+inp.getAttribute("data-lance")] = ler(inp); });
           fechar();
         };
       }
     });
-    var listaLances = "<p>" + aptos.map(function (idx) {
-      return esc(g.jogadores[idx].nome) + ": " + (lances[idx] ? brl(lances[idx]) : "sem lance");
-    }).join("<br>") + "</p>";
     if (rj) {
       var r = E.leiloarObra(g, rj.uf, lances);
       feito(devedor, "Teve a obra de " + rj.uf + " leiloada por dívida");
@@ -825,24 +849,23 @@
       render();
       await modal({
         titulo: r.vencedor !== null ? "🏆 Contrato leiloado!" : "🏦 O banco arrematou",
-        html: listaLances + "<p>" + (r.vencedor !== null
-          ? "<b>" + esc(g.jogadores[r.vencedor].nome) + "</b> venceu com lance de " + brl(r.lance) + " e pagou " + brl(r.custo) + ". Fica com o contrato e a renda de " + o.icone + " " + esc(o.nome) + "."
-          : "Ninguém deu lance válido. O banco arrematou por " + brl(r.lance) + ", o contrato foi cancelado e a obra continua no estado, sem renda.") + "</p>" +
-          "<p>A dívida de " + esc(g.jogadores[devedor].nome) + " caiu " + brl(r.quitado) + (r.sobra ? " e " + brl(r.sobra) + " voltaram para o devedor" : "") + ". " +
-          (r.restante ? "<b>Ainda deve " + brl(r.restante) + ".</b>" : "<b>Dívida quitada.</b>") + "</p>",
+        html: P.contaDoLance(g, o, r) + "<p>" + (r.vencedor !== null
+          ? "<b>" + esc(g.jogadores[r.vencedor].nome) + "</b> fica com o contrato e a renda de " + o.icone + " " + esc(o.nome) + "."
+          : "O contrato foi cancelado e a obra continua no estado, sem renda.") + " " +
+          (r.restante ? "" : "<b>Dívida quitada.</b>") + "</p>",
         botoes: [{ txt: "Continuar", cls: "verde" }]
       });
       return;
     }
-    var venc = E.licitar(g, obraId, lances);
-    feito(g.vez, !venc ? "Abriu licitação em " + o.uf + " e ninguém deu lance" : venc.idx === g.vez ? "Ganhou a própria licitação em " + o.uf : "Abriu licitação em " + o.uf);
-    if (venc && venc.idx !== g.vez) feito(venc.idx, "Ganhou o contrato de " + o.uf + " por " + brl(venc.custo));
+    var c = E.licitar(g, obraId, lances);
+    feito(g.vez, c.vencedor === null ? "Abriu licitação em " + o.uf + " e ninguém deu lance" : c.vencedor === g.vez ? "Ganhou a própria licitação em " + o.uf : "Abriu licitação em " + o.uf);
+    if (c.vencedor !== null && c.vencedor !== g.vez) feito(c.vencedor, "Ganhou o contrato de " + o.uf + " por " + brl(c.custo));
     render();
     await modal({
-      titulo: venc ? "🏆 Contrato fechado!" : "🦗 Licitação deserta",
-      html: listaLances +
-        (venc ? "<p><b>" + esc(g.jogadores[venc.idx].nome) + "</b> venceu e pagou " + brl(venc.custo) + ". " + o.icone + " " + esc(o.nome) + " vai sair do papel (talvez).</p>"
-          : "<p>Ninguém deu lance válido. A obra continua só na maquete.</p>"),
+      titulo: c.vencedor !== null ? "🏆 Contrato fechado!" : "🦗 Licitação deserta",
+      html: P.contaDoLance(g, o, c) +
+        (c.vencedor !== null ? "<p><b>" + esc(g.jogadores[c.vencedor].nome) + "</b> fica com o contrato. " + o.icone + " " + esc(o.nome) + " vai sair do papel (talvez).</p>"
+          : "<p>A obra continua só na maquete.</p>"),
       botoes: [{ txt: "Continuar", cls: "verde" }]
     });
   }

@@ -2,11 +2,11 @@
    quanto cada um paga e o que sobra. Uso: node tests/leilao.js */
 const path = require("path"), fs = require("fs"), assert = require("node:assert");
 const base = path.join(__dirname, "..", "js");
-for (const f of ["data.js", "noticias.js", "engine.js", "bots.js"]) {
+for (const f of ["data.js", "noticias.js", "art.js", "render.js", "engine.js", "bots.js", "painel.js"]) {
   const p = path.join(base, f);
   if (fs.existsSync(p)) (0, eval)(fs.readFileSync(p, "utf8"));
 }
-const D = globalThis.ZB_DATA, E = globalThis.ZB_ENGINE, B = globalThis.ZB_BOTS, R = D.REGRAS;
+const D = globalThis.ZB_DATA, E = globalThis.ZB_ENGINE, B = globalThis.ZB_BOTS, P = globalThis.ZB_PAINEL, R = D.REGRAS;
 const noticias = Array.from({ length: 24 }, (_, i) => ({ id: "n" + i, tipo: i % 2 ? "FAKE" : "FATO", manchete: "x", plausibilidade: 0.5 }));
 const impactos = [{ id: "i1", titulo: "t", efeito: { tipo: "termometro", delta: 1 } }];
 const multaDe = valor => ({ id: "m", titulo: "m", efeito: { tipo: "pagar_uf", uf: "RJ", valor } });
@@ -84,6 +84,8 @@ caso("licitação: empate fica com quem abriu; entre os outros, com quem vem ant
   c = E.licitar(g2, "metro", { 0: 500, 3: 500 });
   assert.deepStrictEqual(c.linhas.map(l => l.idx), [2, 3, 0, 1], "a ordem segue a mesa a partir de quem abriu");
   assert.deepStrictEqual([c.vencedor, c.empate], [3, true]);
+  const html = P.contaDoLance(g2, E.obra("metro"), c);
+  assert.ok(html.includes("maior lance, no desempate") && html.includes("empatou e perdeu no desempate"));
 });
 
 caso("licitação deserta: ninguém paga e a obra continua sem contrato", () => {
@@ -193,6 +195,42 @@ caso("em 300 partidas de bots, todo vencedor tinha o dinheiro do lance e pagou o
       E.encerrarTurno(g);
     }
   }
+});
+
+caso("tela da licitação: lances, motivos e a conta do Político, com nome escapado", () => {
+  const g = mesa(4);
+  g.dono.MG = 0;
+  g.jogadores[1].papel = "politico";
+  g.jogadores[1].nome = "<i>Bia</i>";
+  g.jogadores[2].dinheiro = 500;
+  const c = E.licitar(g, "metro", { 0: 400, 1: 600, 2: 800, 3: 300 });
+  const html = P.contaDoLance(g, E.obra("metro"), c);
+  assert.ok(!html.includes("<i>Bia</i>") && html.includes("&lt;i&gt;Bia&lt;/i&gt;"));
+  assert.ok(html.includes("Lance mínimo <b>R$ 350</b>, metade de R$ 700"));
+  assert.ok(html.includes("passa do dinheiro que tem (R$ 500)"));
+  assert.ok(html.includes("abaixo do mínimo"));
+  assert.ok(html.includes("menor que o vencedor"));
+  assert.ok(html.includes("Desconto do Político (50%)</dt><dd>−R$ 300"));
+  assert.ok(html.includes("&lt;i&gt;Bia&lt;/i&gt; paga ao banco</dt><dd>R$ 300"));
+});
+
+caso("tela do leilão: o que o vencedor paga, quanto quita, quanto sobra e quanto ainda deve", () => {
+  const g = mesa(3);
+  devedor(g, 1000);
+  g.jogadores[2].papel = "politico";
+  const r = E.leiloarObra(g, "MG", { 2: 600 });
+  const html = P.contaDoLance(g, E.obra("metro"), r);
+  assert.ok(html.includes("Desconto do Político (50%), coberto pelo banco</dt><dd>−R$ 300"));
+  assert.ok(html.includes("Lance de J2</dt><dd>R$ 600"));
+  assert.ok(html.includes("Quita a dívida de J0 (R$ 1.000)</dt><dd>−R$ 600"));
+  assert.ok(html.includes("Sobra para J0</dt><dd>R$ 0"));
+  assert.ok(html.includes("J0 ainda deve</dt><dd>R$ 400"));
+  const g2 = mesa(3);
+  devedor(g2, 150);
+  const b = E.leiloarObra(g2, "MG", {});
+  const h2 = P.contaDoLance(g2, E.obra("metro"), b);
+  assert.ok(h2.includes("Sem lance válido, o banco arremata pelo mínimo</dt><dd>R$ 350"));
+  assert.ok(h2.includes("Sobra para J0</dt><dd>R$ 200"));
 });
 
 let ok = 0;

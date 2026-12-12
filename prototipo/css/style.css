@@ -857,3 +857,35 @@ body {
 .aba-painel[hidden] { display: none; }
 .modal-final table.hist thead th { position: sticky; top: 0; background: var(--papel); z-index: 1; }
 @media (max-width: 480px) { .abas { flex-wrap: nowrap; gap: 2px; } .aba { font-size: 12px; padding: 7px 8px; } }
+
+/* Licitação e leilão (#70): o lance de cada um, por que vale ou não e a conta de quem paga e do que sobra */
+.leilao { display: grid; grid-template-columns: minmax(0, 220px) 1fr; gap: 14px; align-items: start; }
+@media (max-width: 560px) { .leilao { grid-template-columns: 1fr; } .leilao > .carta { max-width: 220px; margin: 0 auto; } }
+.lance { display: grid; gap: 4px; margin: 10px 0; font-weight: 800; }
+.lance small { font-weight: 600; color: var(--tinta-suave); }
+.lance input { font: inherit; padding: 8px 10px; border: 1px solid #c5c8bd; border-radius: 10px; background: rgba(255, 255, 255, .75); width: 100%; }
+.lance input[aria-invalid="true"] { border-color: var(--fake); box-shadow: 0 0 0 2px rgba(163, 72, 62, .18); }
+.lance .lance-aviso { min-height: 1em; font-size: 12.5px; }
+.lance .lance-aviso.erro { color: var(--fake); font-weight: 700; }
+.conta { display: grid; gap: 10px; margin-bottom: 4px; }
+.conta-regra { margin: 0; font-size: 13.5px; color: var(--tinta-suave); }
+.conta-lances { width: 100%; border-collapse: collapse; font-size: 14px; }
+.conta-lances th, .conta-lances td { padding: 6px 6px; border-bottom: 1px solid rgba(37, 43, 39, .1); text-align: left; vertical-align: middle; }
+.conta-lances th { font-weight: 700; }
+.conta-lances .quem { display: flex; align-items: center; gap: 8px; }
+.conta-lances .avatar { flex: none; }
+.conta-lances th small { font-weight: 600; color: var(--tinta-suave); }
+.conta-lances td:nth-child(2) { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; text-align: right; }
+.conta-lances td:last-child { font-size: 13px; color: var(--tinta-suave); }
+.conta-lances tr.venceu { background: rgba(49, 95, 77, .1); }
+.conta-lances tr.venceu td:last-child { color: var(--fato); font-weight: 700; }
+.conta-lances tr.abaixo td:last-child, .conta-lances tr.acima td:last-child { color: var(--fake); }
+.conta-lances tr.sem td, .conta-lances tr.abaixo td:nth-child(2), .conta-lances tr.acima td:nth-child(2) { color: var(--tinta-suave); }
+.conta-lances tr.abaixo td:nth-child(2), .conta-lances tr.acima td:nth-child(2) { text-decoration: line-through; }
+.conta-soma { margin: 0; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .55); border: 1px solid rgba(255, 255, 255, .7); font-size: 14px; }
+.conta-soma > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 3px 0; }
+.conta-soma dt { margin: 0; }
+.conta-soma dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.conta-soma .total:first-child { border-top: 0; margin-top: 0; padding-top: 3px; }
+.conta-soma .total { border-top: 1px solid rgba(37, 43, 39, .18); margin-top: 3px; padding-top: 6px; font-weight: 800; }
+.conta-soma .deve { color: var(--fake); font-weight: 700; }
