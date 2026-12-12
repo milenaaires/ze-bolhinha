@@ -99,7 +99,9 @@
     var teto = o.tipo === "obras" && obraObj.tipo === "publica" ? obraObj.preco * 1.2 : obraObj.preco * 0.9;
     teto = Math.min(teto, j.dinheiro * (o.tipo === "dinheiro" ? 0.2 : 0.6));
     if (teto < min || g.rand() < 0.3) return 0;
-    return Math.round((min + g.rand() * (teto - min)) / 100) * 100;
+    // múltiplo de R$ 50, sem passar do teto nem do dinheiro em mãos (#70)
+    var v = Math.round((min + g.rand() * (teto - min)) / 50) * 50;
+    return Math.max(min, Math.min(v, Math.floor(teto / 50) * 50, E.lanceMaximo(g, i)));
   }
 
   /* Recuperação Judicial, como devedor. Obra a leiloar entre os contratos "ufs": quem quer o objetivo de obras
